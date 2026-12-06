@@ -17,6 +17,7 @@ use controllers::index_controller::IndexController;
 use controllers::client_controller::ClientController;
 use controllers::admin_controller::AdminController;
 use middleware::charset::append_charset_utf8;
+use middleware::dev_cache::dev_no_cache;
 use cron::backup::cron_backup_res;
 use config::AppContext;
 
@@ -69,9 +70,11 @@ async fn main() {
 
     let mut app: Router<_> = IndexController::route(shared_state.clone())
         .nest("/client/", ClientController::route(shared_state.clone()))
+        .nest("/client-dev/", ClientController::dev_route(shared_state.clone()))
         .nest("/admin/", AdminController::route(shared_state.clone()))
         .layer(session_service)
-        .layer(axum::middleware::from_fn(append_charset_utf8));
+        .layer(axum::middleware::from_fn(append_charset_utf8))
+        .layer(axum::middleware::from_fn(dev_no_cache));
 
     if std::env::var("DEBUG").is_ok() {
         tracing_subscriber::registry()

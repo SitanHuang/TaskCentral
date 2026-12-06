@@ -33,3 +33,8 @@ app/res/storage/
 app/res/mariadb_dump*
 
 illicit
+
+# dev frontends, served to root users from the working tree only
+app/public/client-dev/
+app/views/client-dev/
+app-dev/

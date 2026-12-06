@@ -1,8 +1,8 @@
 use axum::{
-    routing::{get, post},
-    extract::{DefaultBodyLimit, State, Multipart, Query},
+    routing::{get, post, MethodRouter},
+    extract::{DefaultBodyLimit, State, Multipart, Query, RawQuery},
     http::StatusCode,
-    response::IntoResponse,
+    response::{IntoResponse, Redirect, Response},
     Form
 };
 use tower_sessions::Session;
@@ -23,18 +23,33 @@ pub struct ClientController;
 
 impl Controller for ClientController {
     fn route(state: SharedState) -> Router {
-        let router = Router::new()
+        client_area::wrap_router(Self::router(get(Self::index)), state)
+
+        // Routes that don't need authentication:
+    }
+}
+
+impl ClientController {
+    /// Same API as /client/, but serves the dev frontend in client-dev/.
+    /// Static files come from the public/ fallback like /client/'s do.
+    pub fn dev_route(state: SharedState) -> Router {
+        client_area::wrap_router(Self::router(get(Self::dev_index)), state)
+    }
+
+    fn router(index: MethodRouter<SharedState>) -> Router {
+        Router::new()
             .route("/overwrite", post(Self::overwrite))
                 .layer(DefaultBodyLimit::max(20971520)) // 20 MiB
-            .route("/", get(Self::index))
+            .route("/", index)
             .route("/mtime", post(Self::mtime))
             .route("/user/info", post(Self::user_info))
             .route("/user/passwd", post(Self::user_passwd))
-            .route("/storage/data", get(Self::data));
+            .route("/storage/data", get(Self::data))
+    }
 
-        client_area::wrap_router(router, state)
-
-        // Routes that don't need authentication:
+    #[inline]
+    fn dev_index_path(state: &SharedState) -> String {
+        format!("{}/views/client-dev/index.html", state.app_root)
     }
 }
 
@@ -50,12 +65,42 @@ pub struct DataRecoveryQuery {
 }
 
 impl ClientController {
-    #[inline(always)]
-    async fn index() -> Result<impl IntoResponse, StatusCode> {
+    async fn index(
+        State(state): State<SharedState>,
+        UserContextExtractor(ucontext): UserContextExtractor,
+        RawQuery(query): RawQuery,
+    ) -> Response {
+        let query = query.unwrap_or_default();
+        let wants_prod = query.split('&')
+            .any(|param| param == "prod" || param.starts_with("prod="));
+
+        // root users get the dev frontend whenever one exists (?prod opts out)
+        if ucontext.root && !wants_prod && Path::new(&Self::dev_index_path(&state)).exists() {
+            let to = match query.is_empty() {
+                true => "/client-dev/".to_string(),
+                false => format!("/client-dev/?{query}"),
+            };
+            return Redirect::temporary(&to).into_response();
+        }
+
         send_file::serve_file(
             "app/views/client/index.html",
             "public, must-revalidate, max-age=120"
-        ).await
+        ).await.into_response()
+    }
+
+    async fn dev_index(
+        State(state): State<SharedState>,
+        UserContextExtractor(ucontext): UserContextExtractor,
+    ) -> Response {
+        if !ucontext.root {
+            return Redirect::temporary("/client/").into_response();
+        }
+
+        match send_file::serve_file(&Self::dev_index_path(&state), "no-store").await {
+            Ok(res) => res.into_response(),
+            Err(_) => Redirect::temporary("/client/?prod").into_response(),
+        }
     }
 
     async fn user_info(
