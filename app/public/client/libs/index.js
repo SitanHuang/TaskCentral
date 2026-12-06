@@ -1,17 +1,32 @@
-const RELEASE_DATE = '20261206R7';
+const RELEASE_DATE = '20261206R9';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 
-const RELEASE_NOTES = `
-- Streams follow the active Home view’s filters and sort order.
-- New projects inherit their parent’s color. Project chip controls are aligned in Firefox.
-- In Workspace, Ctrl+P (⌘P on Mac) finds tasks, views and actions. Project labels on task rows and Log entries reveal their place in the tree. Expanded folders are remembered on this device.
-`;
+// Group user-visible changes by their release day, newest first.
+const RELEASE_NOTES = {
+  '2026-12-06': [
+    'Plan a day, week, month or custom period. Drag a task into another period to plan it in both. Home remembers your planning period and shows how recorded time was divided between areas.',
+    'Add tasks with a project and date in one line, such as “Read draft #atlas !fri” for a Friday deadline. Use ~ for an ongoing stream. Streams follow the active Home view’s filters and sort order.',
+    'Drag on the Log calendar to record or adjust a session. In Workspace, you can also edit start and end times in the daily log or explore time by project in the Treemap.',
+    'Switch interfaces under User in Classic or Settings → Appearance in Workspace. In Workspace, Ctrl+P (⌘P on Mac) finds tasks, views and actions.',
+    'Select a project label on a Workspace task row or Log entry to reveal it in the tree. Expanded folders are remembered on this device. New subprojects inherit their parent’s color in both interfaces.',
+    'Workspace reopens a running timer when you return. Minimize it to see elapsed time in the status bar. During a Pomodoro, the task row shows the countdown.',
+  ],
+};
 
 function ui_release_notice(show) {
   const previous = localStorage[RELEASE_KEY];
   localStorage[RELEASE_KEY] = RELEASE_DATE;
-  if (show && previous && previous != RELEASE_DATE)
-    ui_alert(`TaskCentral updated from ${previous} to ${RELEASE_DATE}.
-${RELEASE_NOTES}`);
+  if (!show || !previous || previous == RELEASE_DATE) return;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const firstDay = new Date(today);
+  firstDay.setDate(today.getDate() - 6);
+  const notes = Object.entries(RELEASE_NOTES).flatMap(([day, changes]) => {
+    const released = new Date(day + 'T00:00:00');
+    return released >= firstDay && released <= today ? changes : [];
+  });
+  if (notes.length)
+    ui_alert('TaskCentral updates from the past 7 days\n\n' + notes.map(note => '• ' + note).join('\n\n'));
 }

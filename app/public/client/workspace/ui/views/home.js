@@ -839,7 +839,7 @@ function ui_home_timer_controls(row, task) {
       time.id = 'home-session-time';
       time.className = 'home-session-time';
       time.setAttribute('role', 'timer');
-      row.querySelector('.task-copy').before(time);
+      button.after(time);
     }
     timer_update_home_clock(time);
   }
@@ -847,9 +847,9 @@ function ui_home_timer_controls(row, task) {
 
 function _ui_home_gen_task_row(task) {
   let $row = ui_task_row(task, `
+      ${task.status == 'default' || task.status == 'start' ? '<span class="home-session"><button type="button" class="board-action home-track"><i aria-hidden="true"></i></button></span>' : ''}
       <i title="Delete task permanently." class="fa fa-trash codicon codicon-trash"></i>
       <i title="Reopen task." class="fa fa-check-square codicon codicon-discard"></i>
-      ${task.status == 'default' || task.status == 'start' ? '<button type="button" class="board-action home-track"><i aria-hidden="true"></i></button>' : ''}
       <i title="Mark as complete." class="fa fa-check codicon codicon-check"></i>
       <i title="The task is hidden." class="fa fa-eye-slash" style="opacity: 0.5"></i>
       <i title="The task is a recurring task template." class="fa fa-redo-alt" style="opacity: 0.5"></i>
