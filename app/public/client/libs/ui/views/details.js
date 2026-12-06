@@ -815,3 +815,13 @@ function _ui_details_dep_prepare_autocomplete() {
 }
 
 _ui_details_dep_prepare_autocomplete();
+
+// Esc closes the details panel (dialogs handle their own Esc). The focused
+// field is blurred first, since fields save on change and blur.
+$(document).on('keydown', e => {
+  if (e.key != 'Escape' || !_selected_task || $('.modal.is-open').length)
+    return;
+
+  document.activeElement?.blur();
+  ui_detail_close();
+});
