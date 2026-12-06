@@ -58,7 +58,10 @@ function ui_filter_open(target, callback) {
     .val(typeof target.hidden != 'boolean' ? "" : (target.hidden ? "hidden" : "visible"));
 
   form.find('select[name=due]')
-    .val(String(target.due || null));
+    .val(String(target.due ?? null));
+
+  form.find('select[name=stream]')
+    .val(String(target.stream ?? null));
 
   ['from', 'to'].forEach(x => {
     form.find('input[name=' + x + ']')[0]
@@ -87,6 +90,7 @@ function _ui_filter_form_to_query() {
     name: form.find('input[name=name]').val() || null,
     status: status,
     due: eval(form.find('select[name=due]').val()),
+    stream: JSON.parse(form.find('select[name=stream]').val()),
   };
 }
 

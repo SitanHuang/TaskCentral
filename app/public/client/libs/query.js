@@ -36,22 +36,7 @@ function query_exec(query) {
     _range_min = Math.min(_range_min || q.from, q.from);
     _range_max = Math.max(_range_max || q.to, q.to);
 
-    q.projects = q.projects || [];
-    q.status = q.status || [];
-    q.hidden = typeof q.hidden == "boolean" ? q.hidden : null;
-    q.due = typeof q.due == "boolean" ? q.due : null;
-
-    q._readyOnly = q.status.includes('ready');
-    q._weightOnly = q.status.includes('weight');
-    q._includeSnoozed = q.status.includes('snoozed');
-    q._includeDefault = q.status.includes('default');
-
-    q._range = [q.from, q.to];
-
-    // regex can't be serialized to JSON
-    // use underscore to preserve original query
-    q._projectRegex = q.projectRegex ? fzy_compile(q.projectRegex) : null;
-    q._nameRegex = q.name ? fzy_compile_name(q.name) : null;
+    query_prepare(q);
 
     let d = { from: q.from, to: q.to };
     data.push(d);
@@ -93,67 +78,7 @@ function query_exec(query) {
       if (!task_is_overlap(task, q._range, q.useGantt))
         continue; // go to next query
 
-      // ------- exclusive conditions -------
-
-      if (q.hidden !== null && q.hidden !== task.hidden)
-        continue;
-      if (q.due !== null && (q.due != (!!task.due)))
-        continue;
-
-      if (q.projects.length) {
-        // q.projects can have null value
-        // if (!task.project) // task has no project
-        //   continue;
-        let matched = false;
-        for (let p of q.projects) {
-          if (p == task.project) {
-            matched = true;
-            break; // only need 1 match
-          }
-        }
-        if (!matched)
-          continue;
-      }
-      if (q.status.length) {
-        let matched = false;
-        for (let p of q.status) {
-          if (p == task.status || (p == 'snoozed' && task.snoozed > now)) {
-            matched = true;
-            break; // only need 1 match
-          }
-        }
-
-        // for case if user is only selecting "snoozed" but not "default":
-        // exclude any task that is not snoozed
-        if (q._includeSnoozed && !(task.snoozed > now) && !q._includeDefault)
-          continue;
-
-        if (!matched)
-          continue;
-
-        // check for ready:
-        // exclude those that aren't ready
-        if (q._readyOnly && (task.earliest ? now < task.earliest : false))
-          continue;
-
-        // check for weight:
-        // exclude those that are weightless
-        if (q._weightOnly && !task.weight)
-          continue;
-
-        // check for snoozed exclusion:
-        if (!q._includeSnoozed && task.snoozed > now)
-          continue;
-      }
-
-      if (q.projectRegex == 'none') {
-        if (task.project)
-          continue;
-      } else if (q._projectRegex && !task?.project?.match(q._projectRegex)) {
-        continue;
-      }
-
-      if (q._nameRegex && !task?.name?.match(q._nameRegex))
+      if (!query_match_task(q, task, now))
         continue;
 
       // ----------- collect -----------
@@ -166,6 +91,100 @@ function query_exec(query) {
   }
 
   return data;
+}
+
+/**
+ * Fills in defaults and compiled fields (underscored, since regexes don't
+ * serialize). Safe to call again on a saved filter.
+ */
+function query_prepare(q) {
+  q.projects = q.projects || [];
+  q.status = q.status || [];
+  q.hidden = typeof q.hidden == "boolean" ? q.hidden : null;
+  q.due = typeof q.due == "boolean" ? q.due : null;
+  q.stream = typeof q.stream == "boolean" ? q.stream : null;
+
+  q._readyOnly = q.status.includes('ready');
+  q._weightOnly = q.status.includes('weight');
+  q._includeSnoozed = q.status.includes('snoozed');
+  q._includeDefault = q.status.includes('default');
+
+  q._range = [q.from, q.to];
+
+  // regex can't be serialized to JSON
+  // use underscore to preserve original query
+  q._projectRegex = q.projectRegex ? fzy_compile(q.projectRegex) : null;
+  q._nameRegex = q.name ? fzy_compile_name(q.name) : null;
+
+  return q;
+}
+
+/** a prepared query's conditions for one task, ignoring its date range */
+function query_match_task(q, task, now) {
+  if (q.hidden !== null && q.hidden !== task.hidden)
+    return false;
+  if (q.due !== null && (q.due != (!!task.due)))
+    return false;
+  if (q.stream !== null && (q.stream != (!!task.stream)))
+    return false;
+
+  if (q.projects.length) {
+    // q.projects can have null value
+    // if (!task.project) // task has no project
+    //   return false;
+    let matched = false;
+    for (let p of q.projects) {
+      if (p == task.project) {
+        matched = true;
+        break; // only need 1 match
+      }
+    }
+    if (!matched)
+      return false;
+  }
+  if (q.status.length) {
+    let matched = false;
+    for (let p of q.status) {
+      if (p == task.status || (p == 'snoozed' && task.snoozed > now)) {
+        matched = true;
+        break; // only need 1 match
+      }
+    }
+
+    // for case if user is only selecting "snoozed" but not "default":
+    // exclude any task that is not snoozed
+    if (q._includeSnoozed && !(task.snoozed > now) && !q._includeDefault)
+      return false;
+
+    if (!matched)
+      return false;
+
+    // check for ready:
+    // exclude those that aren't ready
+    if (q._readyOnly && (task.earliest ? now < task.earliest : false))
+      return false;
+
+    // check for weight:
+    // exclude those that are weightless
+    if (q._weightOnly && !task.weight)
+      return false;
+
+    // check for snoozed exclusion:
+    if (!q._includeSnoozed && task.snoozed > now)
+      return false;
+  }
+
+  if (q.projectRegex == 'none') {
+    if (task.project)
+      return false;
+  } else if (q._projectRegex && !task?.project?.match(q._projectRegex)) {
+    return false;
+  }
+
+  if (q._nameRegex && !task?.name?.match(q._nameRegex))
+    return false;
+
+  return true;
 }
 
 /*

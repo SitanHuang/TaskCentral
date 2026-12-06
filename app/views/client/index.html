@@ -1193,6 +1193,14 @@
                 </select>
               </div>
               <div class="pure-control-group">
+                <label data-tooltip="Streams are ongoing tasks used for tracking time, such as lectures or chores.">Stream</label>
+                <select name="stream">
+                  <option value="null"></option>
+                  <option value="true">Only streams</option>
+                  <option value="false">Only tasks that aren't streams</option>
+                </select>
+              </div>
+              <div class="pure-control-group">
                 <label>From</label>
                 <input type="date" name="from">
                 <span class="pure-form-message-inline proMode-hide">
