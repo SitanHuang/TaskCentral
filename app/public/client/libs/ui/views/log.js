@@ -1,5 +1,6 @@
 let _log_con;
 let _log_mtime;
+let _log_daily_stamp;
 let _log_css_inserted;
 
 function ui_menu_select_log() {
@@ -69,7 +70,7 @@ async function ui_log_render() {
   console.timeEnd('Re-render log');
 }
 
-LOG_CAL_HEIGHT = 50 * 24;
+LOG_CAL_HEIGHT = 50 * 24; // log/zoom.js changes this with the zoom level
 async function _ui_log_render_calendar(stamp, chevron) {
   stamp = stamp || LOG_QUERY.queries[0].from;
   let diff = LOG_QUERY.queries[0].to - LOG_QUERY.queries[0].from;
@@ -79,6 +80,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
   let days = Math.ceil((endDate - startDate) / 8.64e+7);
 
   let container = _log_con.find('cal');
+  _ui_log_editor_prepare(container, stamp);
   let daysHeader = container.find('.days-header').html('');
   let content = container.find('.content.backdrop-container').html('');
 
@@ -127,7 +129,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
       <backdrop>
       </backdrop>
       `
-    ).css('width', _width + '%');
+    ).css('width', _width + '%').attr('data-from', day.getTime());
 
     $(`
     <day>
@@ -140,7 +142,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
 
     let backdrop = $day.find('backdrop');
 
-    let periods = query_generate_log_daily_periods(tasks, day);
+    let periods = _ui_log_gen_daily_periods(tasks, day);
     totalPeriods += periods.length;
     for (let period of periods) {
       let duration = period.to - period.from;
@@ -174,6 +176,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
           ui_detail_select_task(period.task);
         })
         .appendTo(backdrop);
+      _ui_log_editor_period($p, period);
     }
 
     $day.appendTo(content);
@@ -212,6 +215,7 @@ function _ui_log_render_daily_render() {
 
 
 function _ui_log_render_daily_change(stamp) {
+  _log_daily_stamp = stamp;
   let date = new Date(stamp);
 
   let periods = query_generate_log_daily_periods(

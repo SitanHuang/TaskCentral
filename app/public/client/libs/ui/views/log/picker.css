@@ -1,0 +1,105 @@
+/* task picker for a new period, see log/picker.js */
+
+.log .log-picker {
+  position: fixed;
+  z-index: 150;
+  width: 280px;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+  background: var(--body-bg);
+  color: var(--text-color);
+  user-select: none;
+}
+
+.log .log-picker.log-picker-sheet {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: auto;
+}
+
+.log .log-picker-head {
+  display: flex;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-sec-color);
+}
+
+.log .log-picker-head span {
+  flex-grow: 1;
+}
+
+.log .log-picker-head i {
+  padding: 0 4px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.log .log-picker input {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  margin: 0 8px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--input-box-border);
+  border-radius: 3px;
+  font: inherit;
+}
+
+.log .log-picker ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  height: 240px;
+  overflow-y: auto;
+}
+
+.log .log-picker.log-picker-sheet ul {
+  height: auto;
+  max-height: 35vh;
+}
+
+.log .log-picker li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.log .log-picker li:hover {
+  background: var(--task-hover-bg);
+}
+
+.log .log-picker li.sel {
+  background: var(--task-activated-bg);
+}
+
+.log .log-picker li i {
+  flex: 0 0 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.log .log-picker li span {
+  flex-grow: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log .log-picker li small {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-sec-color);
+}
+
+.log .log-picker li.log-picker-empty {
+  color: var(--text-sec-color);
+  cursor: default;
+}

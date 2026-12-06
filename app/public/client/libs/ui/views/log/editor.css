@@ -1,0 +1,181 @@
+/* direct editing of time on the Log calendar, see log/editor.js */
+
+.log cal .content hour {
+  pointer-events: none;
+}
+
+.log cal .info-action:first-child > i.fa.log-zoom {
+  width: 26px;
+  flex-basis: 26px;
+  font-size: 14px;
+  color: var(--text-sec-color);
+}
+
+.log cal .info-action:first-child > i.fa.log-zoom-out {
+  margin-left: 4px;
+}
+
+.log cal .info-action:first-child > i.fa.log-zoom.disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.log cal .log-hint {
+  padding: 4px 12px;
+  border-top: var(--menu-border);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-sec-color);
+}
+
+.log cal .log-hint-mouse {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .log cal .log-hint-mouse {
+    display: inline;
+  }
+
+  .log cal .log-hint-touch {
+    display: none;
+  }
+}
+
+/* room for the hint line, which is hidden in pro mode */
+body:not(.proMode) .log cal .backdrop-scroll {
+  max-height: calc(100dvh - 337px);
+}
+
+.log cal .backdrop-container {
+  -webkit-touch-callout: none;
+}
+
+.log cal .content period .log-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: min(6px, 30%);
+  cursor: ns-resize;
+}
+
+.log cal .content period .log-edge[data-edge="s"] {
+  top: 0;
+}
+
+.log cal .content period .log-edge[data-edge="e"] {
+  bottom: 0;
+}
+
+.log cal .content period .log-del {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 16px;
+  line-height: 14px;
+  font-size: 14px;
+  font-weight: normal;
+  text-align: center;
+  border-radius: 0 3px 0 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: white;
+}
+
+@media (hover: hover) {
+  .log cal .content:not(.log-dragging) period:hover > .log-del {
+    display: block;
+  }
+}
+
+.log cal .content period.log-drag-el {
+  z-index: 7;
+  opacity: 0.9;
+}
+
+.log cal .content period.log-draft {
+  z-index: 6;
+  background: var(--app-primary-color);
+  opacity: 0.75;
+}
+
+.log cal .content.log-drag-ns,
+.log cal .content.log-drag-ns * {
+  cursor: ns-resize !important;
+}
+
+.log cal .content.log-drag-move,
+.log cal .content.log-drag-move * {
+  cursor: grabbing !important;
+}
+
+.log cal .content .log-label {
+  position: absolute;
+  z-index: 9;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--body-bg);
+  background: var(--text-color);
+}
+
+/* touch edit mode */
+.log cal .content period.log-editing {
+  z-index: 7;
+  touch-action: none;
+  box-shadow: 0 0 0 2px var(--text-color);
+}
+
+.log cal .content .log-knob {
+  position: absolute;
+  z-index: 8;
+  width: 32px;
+  height: 28px;
+  touch-action: none;
+}
+
+.log cal .content .log-knob[data-edge="s"] {
+  left: 0;
+}
+
+.log cal .content .log-knob[data-edge="e"] {
+  right: 0;
+}
+
+.log cal .content .log-knob::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--text-color);
+  background: var(--body-bg);
+}
+
+.log cal .content .log-del-o {
+  position: absolute;
+  right: 0;
+  z-index: 8;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  line-height: 21px;
+  font-size: 16px;
+  font-weight: normal;
+  text-align: center;
+  border-radius: 50%;
+  border: 1px solid var(--input-box-border);
+  background: var(--body-bg);
+  color: var(--text-color);
+}
+
+.log cal .content.log-dragging .log-del-o {
+  display: none;
+}
