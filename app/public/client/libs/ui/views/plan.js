@@ -211,17 +211,23 @@ class PlanBoard extends View {
         <i class="fa fa-clock-rotate-left"></i></button>`;
   }
 
+  /** plans a task for the periods it isn't in yet, or removes it from the box it's in */
   menuTemplate(columns) {
     const m = this.state.moving;
     if (!m) return '';
 
+    const name = p => p.scope == 'custom' ? plan_period_label(p) : _ui_plan_relative_name(p).toLowerCase();
+    const others = columns.map((p, i) => i)
+      .filter(i => !plan_tasks(plan_get(columns[i].key)).includes(m.id));
+
     return html`
       <div class="board-menu-backdrop" data-action="closeMenu"></div>
       <div class="board-menu" style="top: ${m.top}px; left: ${m.left}px">
-        ${columns.map((p, i) => html`
-          <button class="${m.from === i ? 'current' : ''}" data-action="moveTo" data-arg="${i}">
-            ${_ui_plan_relative_name(p)}</button>`)}
-        <button class="${m.from === null ? 'current' : ''}" data-action="moveTo" data-arg="backlog">Unplan</button>
+        ${others.map(i => html`
+          <button data-action="planFor" data-arg="${i}">Plan for ${name(columns[i])}</button>`)}
+        ${m.from !== null ? html`
+          <button data-action="unplanFrom">Remove from ${name(columns[m.from])}</button>` : ''}
+        ${!others.length && m.from === null ? html`<p class="plan-empty">Planned in every period shown.</p>` : ''}
       </div>`;
   }
 
@@ -256,7 +262,7 @@ class PlanBoard extends View {
           </div>`));
 
       if (el.dataset.move)
-        $primary.append(`<i class="fa fa-up-down-left-right board-move" title="Move to…"
+        $primary.append(`<i class="fa fa-up-down-left-right board-move" title="Plan for…"
           data-action="openMenu" data-arg="${task.id}"></i>`);
 
       $row.find('name').attr('title', task.name);
@@ -290,8 +296,8 @@ class PlanBoard extends View {
           ghost || col === 'backlog' || col === undefined ? null : +col, ghost);
       })
       .on('dragover', '[data-box]', e => {
-        // unplanned work isn't in a plan, so there's nothing to drop back into the backlog
-        if (!_plan_drag || (_plan_drag.ghost && box(e)[0].dataset.box == 'backlog')) return;
+        // only a row from a box has a plan to be removed from
+        if (!_plan_drag || (_plan_drag.from === null && box(e)[0].dataset.box == 'backlog')) return;
         e.preventDefault();
         $('.board-drag-over').removeClass('board-drag-over');
         box(e).addClass('board-drag-over');
@@ -306,19 +312,20 @@ class PlanBoard extends View {
       });
   }
 
-  /** target is "backlog" or "column:areaId" */
+  /**
+   * target is "backlog" or "column:areaId". Within a period a task moves;
+   * into another period it's copied, and a list removes it from its box.
+   */
   drop({ id, from }, target, beforeId) {
     const columns = this.columns();
     const task = back.data.tasks[id];
 
     if (target == 'backlog') {
-      // a list unplans from whichever column holds the task
-      const col = from ?? this.columnOf(id, columns);
-      if (col !== null)
-        plan_move_task(id, columns[col], null);
+      if (from !== null)
+        plan_move_task(id, columns[from], null);
     } else {
       const [col, areaId] = target.split(':');
-      plan_move_task(id, columns[from ?? this.columnOf(id, columns)] || null, columns[+col], beforeId);
+      plan_move_task(id, from === +col ? columns[+col] : null, columns[+col], beforeId);
 
       // a box of another area moves the task there
       if (areaId && area_of(task)?.id != areaId) {
@@ -362,12 +369,20 @@ class PlanBoard extends View {
     this.set({ moving: null });
   }
 
-  moveTo(target) {
+  planFor(i) {
+    const { id } = this.state.moving;
+    this.state.moving = null;
+
+    plan_move_task(id, null, this.columns()[+i]);
+    this.render();
+  }
+
+  unplanFrom() {
     const { id, from } = this.state.moving;
     this.state.moving = null;
 
-    // a menu move keeps the task's area
-    this.drop({ id, from }, target == 'backlog' ? 'backlog' : `${target}:`, null);
+    plan_move_task(id, this.columns()[from], null);
+    this.render();
   }
 
   startAdd(cell) {
@@ -752,7 +767,7 @@ class HomePlanPane extends PlanBoard {
   bindListDrop($list) {
     $list
       .on('dragover', e => {
-        if (!_plan_drag || _plan_drag.ghost || this.columnOf(_plan_drag.id) === null) return;
+        if (!_plan_drag || _plan_drag.from === null) return;
         e.preventDefault();
         $list.addClass('board-drag-over');
       })

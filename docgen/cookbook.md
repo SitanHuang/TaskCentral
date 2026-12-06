@@ -114,10 +114,12 @@ month or a custom date range such as a trip. The backlog on the left lists the
 open tasks of the *Home* tab, with its filter, and the two columns on the right
 hold a box for each area in the selected period and the one after it. Dragging
 a task from the backlog into a box plans it for that period. Dropping it into
-another area's box also moves the task to that area, and dragging it back to
-the backlog unplans it. Planned tasks leave the backlog, as on a kanban board.
-On a phone, or without a mouse, the arrows icon on a task opens a menu of
-destinations instead. The + on a box adds a new task straight into it.
+another area's box also moves the task to that area, and dragging it into the
+other period plans it there as well, which suits work that spans both. Dragging
+it back to the backlog removes it from the box it came from. Planned tasks
+leave the backlog, as on a kanban board. On a phone, or without a mouse, the
+arrows icon on a task opens a menu for planning it in another period or
+removing it. The + on a box adds a new task straight into it.
 
 Due dates are never changed by planning. When a new day, week or month
 begins, the open tasks of the latest plan of that length are carried into the
