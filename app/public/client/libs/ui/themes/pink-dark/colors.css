@@ -42,14 +42,7 @@ body.pink-dark .task-detail {
   background-image: none;
 }
 
-body.pink-dark #add-form {
-  border-top: var(--panel-sec-bg);
-  border-bottom: var(--panel-sec-bg);
-}
 
-body.pink-dark .modal__overlay {
-  background: rgba(255, 255, 255, 0.4)
-}
 
 body.pink-dark svg *[stroke="#000"] {
   stroke: #fff;

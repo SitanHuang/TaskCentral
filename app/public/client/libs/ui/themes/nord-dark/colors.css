@@ -42,9 +42,6 @@ body.nord-dark .task-detail {
   background-image: none;
 }
 
-body.nord-dark .modal__overlay {
-  background: rgba(255, 255, 255, 0.4)
-}
 
 body.nord-dark svg *[stroke="#000"] {
   stroke: #fff;

@@ -22,6 +22,49 @@
   accent-color: var(--app-primary-color);
 }
 
+/*
+ * Design tokens. They are declared on body rather than :root, since each theme
+ * sets its colors on body, and the surfaces and state fills are mixed from the
+ * theme's text and background colors so that every theme gets the same
+ * hierarchy without its own values.
+ */
+body {
+  /* sizes */
+  --ctl-h: 32px;          /* buttons, inputs, selects and segmented controls */
+  --ctl-h-sm: 28px;       /* toggle chips, and controls set in a smaller font */
+  --radius-ctl: 4px;      /* controls, chips and tags */
+  --radius-card: 6px;     /* cards and grouped lists */
+  --radius-overlay: 8px;  /* modals and menus */
+
+  /* surfaces: the page sits below the lists, and section headers between them */
+  --surface-sunken: color-mix(in srgb, var(--text-color) 6%, var(--body-bg));
+  --surface-header: color-mix(in srgb, var(--text-color) 3%, var(--body-bg));
+  --surface-overlay: light-dark(var(--body-bg), color-mix(in srgb, var(--text-color) 7%, var(--body-bg)));
+  --hairline: color-mix(in srgb, var(--text-color) 13%, transparent);
+
+  /* states, as translucent layers of the text or accent color */
+  --hover-fill: color-mix(in srgb, var(--text-color) 7%, transparent);
+  --active-fill: color-mix(in srgb, var(--text-color) 14%, transparent);
+  --selected-bg: color-mix(in srgb, var(--app-primary-color) 14%, var(--body-bg));
+  --focus-ring: 0 0 0 2px color-mix(in srgb, var(--app-primary-color) 40%, transparent);
+
+  --ctl-border: var(--input-box-border);
+  --label-color: var(--text-sec-color);
+
+  /* the one elevation, used only by modals and menus */
+  --elev-shadow: 0 8px 24px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 12%);
+}
+
+/* small semibold label in sentence case, used above fields and lists */
+sub-title {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--label-color);
+  user-select: none;
+}
+
 .su-only {
   display: none !important;
 }
@@ -197,17 +240,20 @@ button .fa{
 
 project {
   font-size: 0.8rem;
-  line-height: 2em;
-  padding: 0 0.3em;
+  line-height: 1.7em;
+  padding: 0 0.4em;
   margin-right: 5px;
-  border-radius: 10px;
+  border-radius: var(--radius-ctl);
   display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
   user-select: none;
   cursor: pointer;
   /* prevents growing height */
   align-self: flex-start;
-  /* position: relative;
-  top: -2px; */
 }
 
 project.removable:after {
@@ -337,7 +383,7 @@ p.no-tasks {
 }
 
 .info-card {
-  box-shadow: var(--card-shadow);
+  border-block: 1px solid var(--hairline);
   width: 100vw;
   margin: 0 auto 1rem auto;
   min-height: 1px;
@@ -349,7 +395,10 @@ p.no-tasks {
 @media screen and (min-width: 480px) {
   .info-card {
     width: calc(100% - 10px);
-    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    /* clip rather than hidden, which would stop sticky headers inside */
+    overflow: clip;
   }
 }
 
@@ -421,24 +470,6 @@ header.stats stat {
   width: 100%;
 }
 
-.pure-form input[type=color]:focus,
-.pure-form input[type=date]:focus,
-.pure-form input[type=datetime-local]:focus,
-.pure-form input[type=datetime]:focus,
-.pure-form input[type=email]:focus,
-.pure-form input[type=month]:focus,
-.pure-form input[type=number]:focus,
-.pure-form input[type=password]:focus,
-.pure-form input[type=search]:focus,
-.pure-form input[type=tel]:focus,
-.pure-form input[type=text]:focus,
-.pure-form input[type=time]:focus,
-.pure-form input[type=url]:focus,
-.pure-form input[type=week]:focus,
-.pure-form select:focus,
-.pure-form textarea:focus {
-  border-color: var(--app-primary-color);
-}
 
 #modal-ui-dialog.wide .modal__container {
   max-width: min(90vw, 1024px);
@@ -531,9 +562,133 @@ body:not(.chrome) * {
 .progress-num-input .pure-button {
   width: 2.5em;
   height: 2em;
-  line-height: 2em;
+  line-height: calc(2em - 2px);
   vertical-align: top;
   text-align: center;
   padding: 0;
   font-family: var(--mono-family);
+}
+
+/* ---------- controls ---------- */
+
+/*
+ * Buttons, inputs and selects share one height, radius and focus ring. Hover
+ * and press states are layers of the text color over the control's own fill,
+ * so that they look the same in every theme and on primary buttons.
+ */
+
+.pure-button,
+.modal__btn {
+  line-height: calc(var(--ctl-h) - 2px);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-ctl);
+  font-size: 100%;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+input.pure-button,
+.modal__btn {
+  height: var(--ctl-h);
+}
+
+.pure-button:focus {
+  background-image: none;
+}
+
+.pure-button:hover,
+.modal__btn:hover {
+  background-image: linear-gradient(var(--hover-fill), var(--hover-fill));
+}
+
+.pure-button:active,
+.modal__btn:active {
+  box-shadow: none;
+  background-image: linear-gradient(var(--active-fill), var(--active-fill));
+}
+
+.pure-button:focus-visible,
+.modal__btn:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+
+/* micromodal scales its buttons on hover and focus */
+.modal__btn:hover,
+.modal__btn:focus {
+  transform: none;
+}
+
+.pure-button-group .pure-button {
+  border-radius: 0;
+  border-right-color: var(--hairline);
+}
+
+.pure-button-group .pure-button:first-child {
+  border-radius: var(--radius-ctl) 0 0 var(--radius-ctl);
+}
+
+.pure-button-group .pure-button:last-child {
+  border-radius: 0 var(--radius-ctl) var(--radius-ctl) 0;
+}
+
+.pure-button-group .pure-button:only-child {
+  border-radius: var(--radius-ctl);
+}
+
+.pure-form input:is([type=date], [type=datetime-local], [type=datetime], [type=email],
+  [type=month], [type=number], [type=password], [type=search], [type=tel], [type=text],
+  [type=time], [type=url], [type=week], :not([type])),
+.pure-form select {
+  height: var(--ctl-h);
+  padding: 0 0.6em;
+  border-radius: var(--radius-ctl);
+}
+
+.pure-form textarea,
+textarea {
+  border-radius: var(--radius-ctl);
+}
+
+.pure-form :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea):focus,
+textarea:focus {
+  outline: 0;
+  border-color: var(--app-primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+/* forms set in a smaller font use the small control height */
+.trackers-list .form-controls {
+  --ctl-h: var(--ctl-h-sm);
+}
+
+.pure-menu-selected > .pure-menu-link {
+  box-shadow: inset 0 -2px 0 var(--app-primary-color);
+}
+
+/* ---------- overlays: the one elevated layer ---------- */
+
+.modal__overlay {
+  background: rgb(0 0 0 / 45%);
+}
+
+.modal__container {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--elev-shadow);
+}
+
+.modal__close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-ctl);
+  color: inherit;
+}
+
+.modal__close:hover {
+  background-color: var(--hover-fill);
+}
+
+.modal__close:focus:not(:focus-visible) {
+  outline: 0;
 }

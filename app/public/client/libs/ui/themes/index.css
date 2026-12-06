@@ -69,11 +69,6 @@ textarea,
   color: var(--input-disabled-color);
 }
 
-#add-form {
-  border-top: var(--menu-border);
-  border-bottom: var(--menu-border);
-}
-
 .top-bar {
   border-bottom: var(--menu-border);
 }
@@ -92,7 +87,7 @@ textarea,
 }
 
 .task-container {
-  background-color: var(--panel-sec-bg);
+  background-color: var(--surface-sunken);
 }
 
 .home .task-container .task-list {
@@ -137,21 +132,21 @@ textarea,
   background-color: var(--body-bg);
 }
 
-.home task {
+:is(.home, .plan) task {
   background-color: var(--body-bg);
-  border-bottom: 1px solid var(--task-border);
+  border-bottom: 1px solid var(--hairline);
 }
 
-.home task.activated {
-  background-color: var(--task-activated-bg);
+:is(.home, .plan) task.completed {
+  background-color: var(--surface-header);
 }
 
-.home task.completed {
-  background-color: var(--task-completed-bg);
+:is(.home, .plan) task.activated {
+  background-color: var(--selected-bg);
 }
 
-.home task:active:not(.child-clicked) {
-  background-color: var(--task-active-bg);
+:is(.home, .plan) task:active:not(.child-clicked) {
+  background-image: linear-gradient(var(--active-fill), var(--active-fill));
 }
 
 .pure-form input[type="color"],
@@ -176,15 +171,15 @@ textarea,
 .pure-form select[readonly],
 .pure-form textarea[readonly],
 .pure-form input:not([type]) {
-  border: 1px solid var(--input-box-border);
-  box-shadow: inset 0 1px 3px var(--input-box-shadow);
+  border: 1px solid var(--ctl-border);
+  box-shadow: none;
 }
 
 .content-container .gantt,
 .content-container .log,
 .content-container .metrics,
 .content-container .trackers {
-  background-color: var(--panel-sec-bg);
+  background-color: var(--surface-sunken);
 }
 
 gantt-header,
@@ -221,6 +216,10 @@ header.stats,
 
 gantt-header {
   border-top: var(--menu-border);
+}
+
+.modal__container {
+  background-color: var(--surface-overlay);
 }
 
 .modal__content {

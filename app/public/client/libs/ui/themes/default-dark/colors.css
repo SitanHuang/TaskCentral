@@ -42,14 +42,7 @@ body.default-dark .task-detail {
   background-image: none;
 }
 
-body.default-dark #add-form {
-  border-top: var(--panel-sec-bg);
-  border-bottom: var(--panel-sec-bg);
-}
 
-body.default-dark .modal__overlay {
-  background: rgba(255, 255, 255, 0.4)
-}
 
 body.default-dark svg *[stroke="#000"] {
   stroke: #fff;

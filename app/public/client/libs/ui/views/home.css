@@ -8,7 +8,6 @@
   width: 100%;
   height: 100%;
   z-index: 1;
-  background-color: #fafafa;
 
   overflow-y: auto;
   /* fixes box-shadow spilling over to right panel */
@@ -31,7 +30,7 @@
   position: absolute;
   right: 0;
   top: 0;
-  box-shadow: var(--card-shadow);
+  border-left: 1px solid var(--hairline);
 
   background-image: url(../../../assets/nothing.png);
   background-repeat: no-repeat;
@@ -44,7 +43,7 @@
 }
 
 .task-detail.activated {
-  background: white;
+  background-image: none;
 }
 
 .task-detail.activated form {
@@ -83,10 +82,9 @@
 }
 
 #add-form {
-  border-top: 1px solid #e3e3e3;
-  border-bottom: 1px solid #e3e3e3;
   padding: 5px;
-  transition: all 230ms ease-out;
+  border-top: 1px solid transparent;
+  transition: background-color 230ms ease-out;
 
   /* to hide top shadow of .task-list */
   position: relative;
@@ -99,68 +97,52 @@
   height: 2em;
 }
 
-.home task {
+:is(.home, .plan) task {
   display: block;
   width: 100%;
   padding: 5px;
-  border-bottom: 1px solid #e3e3e3;
-  transition: all 180ms ease;
+  transition: background-color 180ms ease;
   user-select: none;
 }
 
-.home task:active:not(.child-clicked) {
-  background-color: #dadada;
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .home task:hover:not(:active):not(.activated) {
-    background-color: var(--task-hover-bg);
+  :is(.home, .plan) task:hover:not(:active) {
+    background-image: linear-gradient(var(--hover-fill), var(--hover-fill));
   }
 }
 
-.home task:last-child {
-  border-bottom: none;
 
-  /* fix the weird gap created by task-list's bottom padding */
-  padding-bottom: 6px;
-  margin-bottom: -1px;
-}
-
-.home task.completed {
-  background-color: #fafafa;
-}
-
-.home task.completed primary > *:not(.fa) {
+:is(.home, .plan) task.completed primary > *:not(.fa) {
   opacity: 0.5;
   text-decoration: line-through;
 }
-.home task.earliest primary > *:not(.fa) {
+:is(.home, .plan) task.earliest primary > *:not(.fa) {
   opacity: 0.5;
 }
 
-.home task.completed primary i.fa-play,
-.home task.completed primary i.fa-check {
+:is(.home, .plan) task.completed primary i.fa-play,
+:is(.home, .plan) task.completed primary i.fa-check {
   display: none;
 }
 
-.home task primary {
+:is(.home, .plan) task primary {
   min-height: 1.9rem;
   display: flex;
   flex-flow: row nowrap;
 }
 
-.home task.activated {
-  background: #e3e3e3;
+:is(.home, .plan) task.activated {
+  box-shadow: inset 2px 0 0 var(--app-primary-color);
 }
 
-.home task primary > * {
+:is(.home, .plan) task primary > * {
   display: block;
   line-height: 35px;
   white-space: nowrap;
 }
 
 
-.home task primary > i.fa {
+:is(.home, .plan) task primary > i.fa {
   width: 33px;
   text-align: center;
   flex: 0 0 33px;
@@ -168,25 +150,25 @@
   --fa-opacity: 0.87;
   opacity: var(--fa-opacity);
 
-  border-radius: 100%;
+  border-radius: var(--radius-ctl);
   transition: all 180ms ease;
   background-color: transparent;
   /* prevents growing height */
   align-self: flex-start;
 }
 
-.home task primary>i.fa-check-square,
-.home task primary>i.fa-trash {
+:is(.home, .plan) task primary>i.fa-check-square,
+:is(.home, .plan) task primary>i.fa-trash {
   position: fixed;
   opacity: 0;
   pointer-events: none;
   transition: none;
 }
 
-.home task.completed primary>i.fa-check-square,
-.home task.completed primary>i.fa-trash,
-.home task.recur primary>i.fa-trash,
-.home task.context-menu primary>i.fa-trash {
+:is(.home, .plan) task.completed primary>i.fa-check-square,
+:is(.home, .plan) task.completed primary>i.fa-trash,
+:is(.home, .plan) task.recur primary>i.fa-trash,
+:is(.home, .plan) task.context-menu primary>i.fa-trash {
   position: static;
   opacity: var(--fa-opacity);
   pointer-events: all;
@@ -194,32 +176,40 @@
   transition: all 200ms ease-in;
 }
 
-.home task.context-menu {
-  background-color: var(--task-activated-bg);
+:is(.home, .plan) task.context-menu {
+  background-color: var(--selected-bg);
 }
 
-.home task primary > i.fa:not(.fa-eye-slash):not(.fa-redo-alt):not(.fa-calendar-times):not(.fa-lock) {
+:is(.home, .plan) task primary > i.fa:not(.fa-eye-slash):not(.fa-redo-alt):not(.fa-infinity):not(.fa-calendar-times):not(.fa-lock):not(.home-drag) {
   cursor: pointer;
 }
 
-.home task primary > i.fa.fa-trash {
+:is(.home, .plan) task primary > i.fa.fa-trash {
   color: var(--theme-color-error-bg);
 }
 
-.home task primary > i.fa:active {
-  background-color: #c9c9c9;
+:is(.home, .plan) task primary > i.fa:active {
+  background-color: var(--active-fill);
 }
 
-.home task primary > i.fa.fa-eye-slash:active,
-.home task primary > i.fa.fa-redo-alt:active {
+:is(.home, .plan) task primary > i.fa.fa-eye-slash:active,
+:is(.home, .plan) task primary > i.fa.fa-redo-alt:active,
+:is(.home, .plan) task primary > i.fa.fa-infinity:active {
   background-color: transparent;
 }
 
-.home task primary project {
+:is(.home, .plan) task primary project {
   margin-right: 0;
 }
 
-.home task primary > name {
+/* a long project name is cut short rather than squeezing the task name */
+:is(.home, .plan) task primary > .project {
+  flex: none;
+  min-width: 0;
+  max-width: 36%;
+}
+
+:is(.home, .plan) task primary > name {
   width: 100%;
   padding: 4px 0 0 0;
   border: 0;
@@ -231,39 +221,31 @@
 }
 
 #add-form .input-row {
-  height: 34px;
+  height: var(--ctl-h);
   display: flex;
   flex-flow: row nowrap;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--radius-ctl);
+  background-color: var(--body-bg);
+}
+
+#add-form.focus-within {
+  border-top-color: var(--hairline);
 }
 
 #add-form.focus-within .input-row {
-  height: 42px;
-  line-height: 42px;
+  border-color: var(--app-primary-color);
+  box-shadow: var(--focus-ring);
 }
 
 #add-form .input-row > * {
   display: block;
-  line-height: 35px;
+  line-height: calc(var(--ctl-h) - 2px);
   white-space: nowrap;
-  transition: all 230ms ease;
-}
-
-#add-form.focus-within .input-row > * {
-  line-height: 42px;
-}
-
-#add-form.focus-within .input-row {
-  line-height: 42px;
 }
 
 #add-form .input-row > .input-wrapper {
   flex-grow: 1;
-}
-
-#add-form.focus-within {
-  background-color: white;
-  border-color: transparent;
-  box-shadow:   var(--card-shadow);
 }
 
 #add-form > .detail-row {
@@ -275,13 +257,26 @@
 
 #add-form.focus-within > .detail-row {
   height: auto;
-  margin-top: 0.4rem;
+  margin-top: 4px;
+}
+
+/* the detail row uses a smaller font, and so smaller controls */
+#add-form > .detail-row {
+  --ctl-h: var(--ctl-h-sm);
 }
 
 #add-form .datepicker {
-  transition: all 300ms ease;
   width: 33px;
-  height: 35px;
+  flex-shrink: 0;
+  border-radius: var(--radius-ctl);
+}
+
+#add-form .datepicker > i.fa {
+  line-height: inherit;
+}
+
+#add-form .datepicker:hover {
+  background-color: var(--hover-fill);
 }
 
 #add-form .datepicker > input[type="date"]{
@@ -289,23 +284,6 @@
   width: 1px;
   height: 1px;
   bottom: 0;
-}
-
-#add-form.focus-within .datepicker {
-  color: var(--button-color);
-  background-color: var(--button-bg);
-  border-radius: 4px;
-  padding: 5px;
-  display: block;
-  line-height: 40px;
-  height: 42px;
-  width: 44px;
-  margin-right: 2px;
-  flex-shrink: 0;
-}
-
-#add-form.focus-within .datepicker:hover {
-  background-image: linear-gradient(transparent,rgba(0,0,0,.05) 40%,rgba(0,0,0,.1));
 }
 
 #add-form .input-row > .input-wrapper > input {
@@ -325,10 +303,12 @@
   opacity: 0.25;
 }
 
-#add-form .date-due {
-  background-color: white;
-  border: 1px solid #cdcdcd;
-  border-radius: 9px;
+#add-form .input-row > .date-due {
+  align-self: center;
+  line-height: 22px;
+  margin-right: 4px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--radius-ctl);
   cursor: pointer;
 }
 
@@ -339,12 +319,7 @@
 }
 
 #add-form .detail-row sub-title {
-  display: block;
-  color: rgba(0, 0, 0, 0.7);
-  font-weight: 600;
-  line-height: 1.5rem;
-  user-select: none;
-  font-size: 0.7rem;
+  margin-top: 2px;
 }
 
 #add-form .detail-row subtitle,
@@ -374,8 +349,7 @@
 #add-form .detail-row .projects .project-search-form input {
   font-family: var(--mono-family);
   width: min(35dvw, 12em);
-  height: 2em;
-  margin-top: -4px;
+  height: 1.7em;
 }
 
 .colors-container color {
@@ -388,13 +362,51 @@
   cursor: pointer;
 }
 
-.home .task-container .task-list {
-  box-shadow: var(--card-shadow);
-  background-color: white;
+/*
+ * List cards: white lists on the grey page, each with an optional sub-title
+ * heading. Home's stream and task lists and the Plan tab's sections share it.
+ */
+.home :is(.task-list, .stream-list),
+:is(.home, .plan) .plan-card {
+  background-color: var(--body-bg);
+  border-block: 1px solid var(--hairline);
+}
 
-  /* prevent margins to collapse */
-  padding: 1px 0;
-  margin: -1px 0;
+/* a small gap between Home's two lists, in either order */
+.home .task-list + .stream-list,
+.home .stream-list:not([style*="none"]) + .task-list {
+  margin-top: 6px;
+}
+
+:is(.home, .plan) .plan-card {
+  margin-top: 6px;
+}
+
+:is(.plan-card, .stream-list) > sub-title {
+  padding: 0 8px;
+  background-color: var(--surface-header);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* the card draws the bottom edge */
+.home :is(.task-list, .stream-list) > :last-child,
+:is(.home, .plan) .plan-card > :last-child {
+  border-bottom: 0;
+}
+
+.plan-more,
+.stream-more {
+  display: block;
+  padding: 0 8px;
+  line-height: 32px;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.plan-card > :is(.plan-empty, .plan-hint) {
+  margin: 0;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 #modal-home-new-proj.new-proj .update-proj,
