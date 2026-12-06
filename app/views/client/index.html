@@ -168,7 +168,11 @@
                   </div>
                 </fieldset>
               </div>
-              <sub-title data-tooltip="Recurring tasks are accomplished through recurrence of recurring task instances from a recurring task template. By creating this template and specifying a recurrence interval, new instances will be cloned based on this template. The Earliest, Due, and Until dates will be moved one recurring interval from the previous instance. The Recurrence Limit denotes how many future instances must be maintained at any given time. Note that you never interact with a recurring task template, and can only find it in the Recur view mode or by adjusting the filter. ">RECURRENCE</sub-title>
+              <sub-title data-tooltip="Recurring tasks are accomplished through recurrence of recurring task instances from a recurring task template. By creating this template and specifying a recurrence interval, new instances will be cloned based on this template. The Earliest, Due, and Until dates will be moved one recurring interval from the previous instance. The Recurrence Limit denotes how many future instances must be maintained at any given time. Note that you never interact with a recurring task template, and can only find it in the Recur view mode or by adjusting the filter. ">Recurrence</sub-title>
+              <label for="add-form-stream" class="pure-checkbox recur">
+                <input type="checkbox" id="add-form-stream">
+                This task is a stream for tracking time.
+              </label>
               <label for="add-form-recurrence" class="pure-checkbox recur">
                 <input type="checkbox" id="add-form-recurrence" onchange="$('.recur-form').toggle(this.checked)">
                 This task is a recurring template.
@@ -216,11 +220,14 @@
               <!-- <sub-title>TAGS</sub-title> -->
             </div>
           </form>
+          <div class="now-bar" style="display: none;"></div>
           <div class="task-list">
 
           </div>
+          <div class="stream-list" style="display: none;"></div>
         </div>
         <div class="task-detail">
+          <div class="home-plan"></div>
           <form onsubmit="return false;" oncontextmenu="return false;">
             <header>
               <!-- The ones that don't close shouldn't have # (used for pop state). -->
@@ -254,6 +261,14 @@
                   <div class="project"></div>
                   <div class="projects"></div>
                 </div>
+              </div>
+              <div class="pure-control-group split plan-override">
+                <label data-tooltip="Areas group projects for planning. A task belongs to the area of its project unless another area is chosen here.">Area</label>
+                <select name="area"></select>
+              </div>
+              <div class="pure-control-group split plan-override">
+                <label data-tooltip="Kinds label the time spent on a task, such as deep work or overhead. A task takes the kind of its area unless another kind is chosen here.">Kind</label>
+                <select name="kind"></select>
               </div>
               <div class="pure-control-group">
                 <label data-tooltip="Priority is the relative importance of the task - ie. the penalty for missing the deadline.">
@@ -340,6 +355,13 @@
                 <label for="home-details-pinned-checkbox" class="pure-checkbox"
                   style="text-align: left;">
                   <input type="checkbox" name="pinned" id="home-details-pinned-checkbox"> Pinned
+                </label>
+              </div>
+              <div class="pure-control-group split">
+                <label data-tooltip="Streams are ongoing tasks used for tracking time, such as lectures or chores, and are kept out of the Gone quiet list in the Plan tab.">Stream</label>
+                <label for="home-details-stream-checkbox" class="pure-checkbox"
+                  style="text-align: left;">
+                  <input type="checkbox" name="stream" id="home-details-stream-checkbox"> Ongoing
                 </label>
               </div>
               <div class="pure-control-group dependsOn-autocomplete-con recur-hide">
@@ -1044,6 +1066,14 @@
               <button type="submit" class="modal__btn modal__btn-primary update-proj">Rename/Update</button>
             </footer>
           </form>
+        </div>
+      </div>
+    </div>
+    <!-- Modal: Areas & kinds (rendered by ui/views/areas.js) -->
+    <div class="modal micromodal-slide" id="modal-areas">
+      <div class="modal__overlay" tabindex="-1">
+        <div class="modal__container" role="dialog">
+          <form onsubmit="return false;" autocomplete="off" class="pure-form"></form>
         </div>
       </div>
     </div>

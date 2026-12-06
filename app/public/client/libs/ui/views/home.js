@@ -20,6 +20,7 @@ function ui_menu_select_home(_resetForm) {
     _home_addForm.find('.recur-intervals input[type="number"]').val("0");
     _home_addForm.find('#add-form-recur-limit').val("3");
     $('#add-form-recurrence')[0].checked = false;
+    $('#add-form-stream')[0].checked = false;
   }
 
   // this binds the datepicker click listener
@@ -450,6 +451,7 @@ function ui_home_add_trigger() {
   _home_addForm.find('.recur-intervals input[type="number"]').val("0");
   _home_addForm.find('#add-form-recur-limit').val("3");
   $('#add-form-recurrence')[0].checked = false;
+  $('#add-form-stream')[0].checked = false;
 
   ui_menu_select_home(true);
 
@@ -651,6 +653,8 @@ function _ui_home_task_row_decorate_class($row, task) {
     $row.find('.fa-eye-slash').remove();
   if (task.status != 'recur')
     $row.find('.fa-redo-alt').remove();
+  if (task.stream)
+    $row.addClass('stream');
 
   if (task.earliest && timestamp() < task.earliest) {
     $row.addClass('earliest');
@@ -700,18 +704,17 @@ function _ui_home_task_row_decorate_class($row, task) {
     $row.addClass('activated');
 }
 
-function _ui_home_gen_task_row(task) {
+/**
+ * The one task row used everywhere (Home list, details dependencies, Plan).
+ * `icons` is the html of the leading icons; name, project and due date are
+ * filled in and the row is decorated with the user's style classes.
+ */
+function ui_task_row(task, icons = '') {
   let $row = $(document.createElement('task'));
   $row.attr('data-uuid', task.id);
   $row.html(`
     <primary>
-      <i title="Delete task permanently." class="fa fa-trash"></i>
-      <i title="Reopen task." class="fa fa-check-square"></i>
-      <i title="Start the task." class="fa fa-play"></i>
-      <i title="Mark as complete." class="fa fa-check"></i>
-      <i title="The task is hidden." class="fa fa-eye-slash" style="opacity: 0.5"></i>
-      <i title="The task is a recurring task template." class="fa fa-redo-alt" style="opacity: 0.5"></i>
-      <i title="The task is blocked." class="fa fa-lock" style="opacity: 0.5"></i>
+      ${icons}
       <name></name>
       <div class="project"></div>
       <div class="date-due" style="display: none;"></div>
@@ -720,14 +723,56 @@ function _ui_home_gen_task_row(task) {
 
   _ui_home_task_row_decorate_class($row, task);
 
-  // if buttons/project is clicked, don't propagate
-  // to activate details
+  $row.find('name').text(task.name);
+
+  if (task.project)
+    project_create_chip(task.project).appendTo($row.find('.project'));
+
+  // icons and the project chip have their own actions
   $row.find('primary > *:is(i, .project)').click((e) => {
     e.stopPropagation();
   });
 
+  return $row;
+}
+
+/** play/pause that also switches away from a running task */
+function ui_task_toggle_timer(task) {
+  if (back.data.started == task.id) {
+    timer_stop_task(task);
+    return;
+  }
+
+  if (back.data.started)
+    timer_stop_task(back.data.tasks[back.data.started], false);
+
+  task_start(task);
+  timer_start_task(task);
+}
+
+function _ui_home_gen_task_row(task) {
+  let $row = ui_task_row(task, `
+      <i title="Delete task permanently." class="fa fa-trash"></i>
+      <i title="Reopen task." class="fa fa-check-square"></i>
+      <i title="Drag into the plan." class="fa fa-grip-vertical home-drag"></i>
+      <i title="Start the task." class="fa fa-play"></i>
+      <i title="Mark as complete." class="fa fa-check"></i>
+      <i title="The task is hidden." class="fa fa-eye-slash" style="opacity: 0.5"></i>
+      <i title="The task is a recurring task template." class="fa fa-redo-alt" style="opacity: 0.5"></i>
+      <i title="Stream: an ongoing task for tracking time. Right-click the row to toggle." class="fa fa-infinity"></i>
+      <i title="The task is blocked." class="fa fa-lock" style="opacity: 0.5"></i>
+  `);
+
+  // right-click shows a handle for dragging the row into the plan pane; the
+  // row itself stays a click target for details, so only the handle drags
+  $row.find('i.home-drag')
+    .on('mousedown', () => $row.attr('draggable', 'true'));
+  $row
+    .on('dragstart', e => ui_plan_drag_start(e, task.id))
+    .on('dragend mouseup', () => $row.removeAttr('draggable'));
+
   $row.click(() => {
-    _home_task_list.find('task.activated').removeClass('activated');
+    _home_con.find('.task-container task.activated').removeClass('activated');
     ui_detail_select_task(task);
     $row.addClass('activated');
   });
@@ -741,15 +786,15 @@ function _ui_home_gen_task_row(task) {
     .click(async () => {
       ui_detail_delete(task);
     });
-  $row.find('i.fa-play')
+  // shown on right-click (or for streams) as the way to toggle a stream
+  $row.find('i.fa-infinity')
     .click(() => {
-      if (back.data.started) {
-        alert('Another task is already in progress!');
-        return false;
-      }
-      task_start(task);
-      timer_start_task(task);
+      if (!$row.hasClass('context-menu')) return;
+      plan_set_stream(task, !task.stream);
+      ui_menu_select_home();
     });
+  $row.find('i.fa-play')
+    .click(() => ui_task_toggle_timer(task));
   $row.find('i.fa-check')
     .click(() => {
       task_complete(task);
@@ -779,20 +824,34 @@ function _ui_home_gen_task_row(task) {
     $row.removeClass('context-menu');
   })
 
-  if (task.project)
-    project_create_chip(task.project)
-      .click(() => {
-        HOME_QUERY.queries[0].projects = [task.project];
-        ui_menu_select_home();
-      })
-      .appendTo($row.find('.project'));
-
-  $row.find('name').text(task.name);
+  $row.find('.project project').click(() => {
+    HOME_QUERY.queries[0].projects = [task.project];
+    ui_menu_select_home();
+  });
 
   return $row;
 }
 
+/** streams get their own list under the tasks, most recently used first */
+function _ui_home_stream_list_gen(streams) {
+  const $list = _home_con.find('.task-container > .stream-list').html('');
+  if (!streams.length) return $list.hide();
+
+  streams.sort((a, b) =>
+    ((b.id == back.data.started) - (a.id == back.data.started)) ||
+    (plan_last_activity(b) - plan_last_activity(a))
+  );
+
+  $list.show().append('<sub-title>Streams</sub-title>');
+  streams.forEach(t => _ui_home_gen_task_row(t).appendTo($list));
+}
+
 function _ui_home_normal_list_gen(tasks) {
+  // pinned streams stay in the task list, where pinning lifts them to the top
+  const stream = t => t.stream && !t.pinned;
+  _ui_home_stream_list_gen(tasks.filter(stream));
+  tasks = tasks.filter(t => !stream(t));
+
   if (!tasks.length) {
     _home_task_list.html(`<p class="no-tasks">You're all done!</p>`);
   } else {

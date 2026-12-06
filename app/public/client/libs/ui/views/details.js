@@ -495,11 +495,21 @@ function ui_detail_select_task(task) {
     _ui_home_details_signal_changed();
   };
 
+  _ui_detail_render_plan_overrides(task);
+
   let hidden = _home_detail_form.find('input[name=hidden]')[0];
   hidden.checked = task.hidden;
   hidden.onchange = () => {
     if (!_selected_task) return;
     _selected_task.hidden = hidden.checked;
+    _ui_home_details_signal_changed();
+  };
+
+  let stream = _home_detail_form.find('input[name=stream]')[0];
+  stream.checked = !!task.stream;
+  stream.onchange = () => {
+    if (!_selected_task) return;
+    plan_set_stream(_selected_task, stream.checked);
     _ui_home_details_signal_changed();
   };
 
@@ -603,7 +613,7 @@ function _ui_home_details_signal_changed() {
 function ui_detail_close() {
   _selected_task = undefined;
   _home_con.find('.task-detail').removeClass('activated');
-  _home_task_list.find('task.activated').removeClass('activated');
+  _home_con.find('.task-container task.activated').removeClass('activated');
 }
 
 function ui_detail_snooze_tomorrow() {
@@ -629,6 +639,34 @@ function ui_detail_unsnooze() {
   _ui_home_details_signal_changed();
 }
 
+/** Area/Kind selects: "Auto" follows the project; a choice sets an override */
+function _ui_detail_render_plan_overrides(task) {
+  const fill = (name, items, auto) => {
+    const select = _home_detail_form.find(`select[name=${name}]`);
+
+    select.html('').append(
+      $('<option value="">').text(`Auto${auto ? ` (${auto.name})` : ''}`),
+      items.map(x => $('<option>').val(x.id).text(x.name))
+    );
+    select.val(items.some(x => x.id == task[name]) ? task[name] : '');
+
+    select[0].onchange = () => {
+      if (!_selected_task) return;
+
+      if (select.val())
+        _selected_task[name] = select.val();
+      else
+        delete _selected_task[name];
+
+      _ui_home_details_signal_changed();
+      _ui_detail_render_plan_overrides(_selected_task);
+    };
+  };
+
+  fill('area', area_list(), area_of_auto(task));
+  fill('kind', kind_list(), kind_get(area_of(task)?.kind));
+}
+
 function _ui_detail_render_dependsOn(task) {
   function populateList(con, keys, isTaskChild) {
     con.html('').parent().hide();
@@ -642,22 +680,7 @@ function _ui_detail_render_dependsOn(task) {
       .forEach(parent => {
         con.parent().show();
 
-        let $row = $(document.createElement('task'));
-        $row.attr('data-uuid', parent.id);
-        $row.html(`
-        <primary>
-          <i class="fa fa-unlink"></i>
-          <name></name>
-          <div class="project"></div>
-        </primary>
-      `);
-
-        _ui_home_task_row_decorate_class($row, parent);
-
-        $row.find('name').text(parent.name);
-
-        if (parent.project)
-          project_create_chip(parent.project).appendTo($row.find('.project'));
+        let $row = ui_task_row(parent, `<i class="fa fa-unlink"></i>`);
 
         $row.click(() => {
           ui_detail_select_task(parent);

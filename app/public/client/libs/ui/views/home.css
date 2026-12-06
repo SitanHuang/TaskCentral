@@ -463,3 +463,55 @@
   50% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 } */
+/* the stream icon: a status on streams, a toggle on right-click (like the trash icon) */
+:is(.home, .plan) task primary > i.fa-infinity {
+  position: fixed;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+:is(.home, .plan) task.stream primary > i.fa-infinity {
+  position: static;
+  opacity: 0.5;
+}
+
+:is(.home, .plan) task.context-menu primary > i.fa-infinity {
+  position: static;
+  opacity: var(--fa-opacity);
+  pointer-events: all;
+  cursor: pointer;
+}
+
+/* Home's plan pane takes the right panel while no task is open (wide screens) */
+.task-detail .home-plan {
+  display: none;
+}
+
+@media screen and (min-width: 64em) {
+  .task-detail:not(.activated) {
+    background-image: none;
+    background-color: var(--surface-sunken);
+  }
+
+  .task-detail:not(.activated) .home-plan {
+    display: block;
+  }
+}
+
+/* right-click shows the drag handle, like the trash icon, where the plan pane is */
+:is(.home, .plan) task primary > i.home-drag {
+  position: fixed;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+@media screen and (min-width: 64em) {
+  :is(.home, .plan) task.context-menu primary > i.home-drag {
+    position: static;
+    opacity: var(--fa-opacity);
+    pointer-events: all;
+    cursor: grab;
+  }
+}
