@@ -81,6 +81,7 @@
           setTimeout(() => {
             document.getElementById('splash').remove();
             InterfaceChooser.firstVisit();
+            ui_release_notice(back.data.settings.workspace !== undefined && !back.data.started);
           }, 200);
         });
       });

@@ -1,4 +1,4 @@
-const RELEASE_DATE = '20261206R4';
+const RELEASE_DATE = '20261206R5';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 
@@ -10,15 +10,10 @@ const RELEASE_NOTES = `
 - Priority and weight share a slider with numeric entry. Future time is shaded in the Log calendar.
 `;
 
-if (localStorage[RELEASE_KEY] && localStorage[RELEASE_KEY] != RELEASE_DATE.toString()) {
-  // setTimeout(() => {
-  //   if (back.data?.comp?.lastUpdated < 1694556340495) {
-  //     back.data.comp.lastUpdated = undefined;
-  //     back.data.comp.rank = undefined;
-  //     back.set_dirty();
-  //   }
-  // }, 1000);
-  ui_alert(`TaskCentral update detected: ${localStorage[RELEASE_KEY]} -> ${RELEASE_DATE}. \n ${RELEASE_NOTES}`);
+function ui_release_notice(show) {
+  const previous = localStorage[RELEASE_KEY];
+  localStorage[RELEASE_KEY] = RELEASE_DATE;
+  if (show && previous && previous != RELEASE_DATE)
+    ui_alert(`TaskCentral updated from ${previous} to ${RELEASE_DATE}.
+${RELEASE_NOTES}`);
 }
-
-localStorage[RELEASE_KEY] = RELEASE_DATE;
