@@ -18,15 +18,15 @@ The platform is eternally free.
 
 ### Screenshots
 
-Classic and Workspace share the same tasks, plans and time log. The choice follows your account and can be changed under **User** in Classic or **Settings → Appearance** in Workspace.
+![Ready tasks beside the plans for this week and next, with project folders in the sidebar](imgs/workspace-home.png)
 
-![Workspace Home with the Ready list, project folders and plans for this week and next](imgs/workspace-home.png)
+I originally hand-coded TaskCentral for myself and for students at Vanderbilt. When I redesigned it, I kept the original interface as **Classic**. The newer **Workspace** layout above puts the daily task list beside the weekly plan.
 
-**Weekly planning.** Tasks can be planned in both weeks. This week’s area bars show how its 6.1 recorded hours were divided.
+**Weekly planning.** The backlog sits beside the plans for this week and next. This week’s bars show how recorded time was divided between Product research and Studio operations.
 
 ![Weekly Plan with a backlog, tasks grouped by area for this week and next, and 6.1 hours recorded this week](imgs/week-plan.png)
 
-**Time tracking on a phone.** Start a Pomodoro, minimize it to return to the task list, and open the daily Log to check or correct a recorded session.
+**Time tracking on a phone.** Start a focus timer for a task, then minimize it to return to the list with the countdown still in view. Later you can check or correct the session in the daily log.
 
 <p>
   <a href="imgs/focus-phone.png"><img src="imgs/focus-phone.png" width="225" alt="Full-screen Pomodoro for Research reading with elapsed and remaining time"></a>
@@ -34,18 +34,18 @@ Classic and Workspace share the same tasks, plans and time log. The choice follo
   <a href="imgs/log-phone.png"><img src="imgs/log-phone.png" width="225" alt="Saturday’s four sessions with their start, end and duration"></a>
 </p>
 
-**Time by project.** The Treemap groups recorded time by project family. Open a project to inspect its children within the same period.
+**Time by project.** The Treemap shows how much time went into each project. Open a project to see the breakdown by subproject.
 
 ![Atlas accounts for 4.25 of 6.08 recorded hours this week and Studio for 1.83](imgs/project-time.png)
 
 <details>
-<summary>Classic, dependencies, calendars and forecasts</summary>
+<summary>Task details, calendars, forecasts and other views</summary>
 
 ![Classic Home with its colored project labels and top navigation](imgs/classic-home.png)
 
 ![Task editor with Markdown notes and the two prerequisites for drafting a field guide](imgs/task-detail.png)
 
-![Workspace Log with a weekly calendar on the left and Saturday’s sessions on the right](imgs/session-log.png)
+![A weekly calendar of recorded work beside Saturday’s list of sessions](imgs/session-log.png)
 
 ![Gantt timeline of dated tasks across the coming weeks](imgs/gantt.png)
 
