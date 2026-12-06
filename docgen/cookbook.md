@@ -43,6 +43,32 @@ recognizes the "." character as a delimiter of hierarchy. For example:
 These are helpful since you can change the filtering using the *Filter* button.
 You can then *Save* the filter so that they appear as shortcuts on every tab.
 
+## Quick Add
+The *Add Task...* input in the *Home* tab reads a few markers anywhere in the
+name. `#project` sets the project, and a project that doesn't exist yet is
+created. `!date` sets the due date and `^date` the earliest date, and a name
+that begins with `>` starts the timer as soon as the task is added, and a lone
+`~` marks the task as a stream. Dates such
+as `tmr`, `fri`, `12/14`, `dec14` and `3d` are understood, as are phrases such
+as `next-fri` written with hyphens in place of spaces. While typing, matching
+projects are suggested after `#`, and the date that each marker resolves to is
+shown under it. For example, `lit review #gs.reading !fri` adds "lit review"
+to `gs.reading`, due the coming Friday.
+
+## Editing Time in the Log
+Time can be logged or corrected on the calendar of the *Log* tab. Dragging
+across empty space draws a new block and asks which task it belongs to, and
+dragging a block's top or bottom edge changes when it started or ended.
+Dragging the middle of a block moves it, including to another day, and the ×
+on a block removes that period. Edits snap to 15 minutes, or to finer steps
+when zoomed in with the − and + buttons or Ctrl and the mouse wheel, and
+holding Alt turns snapping off. On a phone, long-pressing a block shows its
+handles, and long-pressing empty space starts a new block.
+
+A start moved before the task's creation moves its creation date back as
+well, and so a timer started late can be corrected without editing the log
+by hand.
+
 ## Importing Tasks
 If you already have a Gantt chart from your project manager, or syllabus from
 a college course, batch importing all tasks for the next few months may be a good idea. There are two ways to do this:
@@ -64,6 +90,59 @@ task_set(task_new({name: 'Name', priority: 5, weight: 5, project: 'Project', ear
 The resulting code can then be pasted into the developer web console.
 
 **Important**: This method requires you manually creating the corresponding *project* before executing.
+
+# Planning
+
+## Areas and Kinds
+Areas group projects for planning and reviewing. An area is defined by one or
+more project patterns, such as `gs.courses*` or `gs.proj.e2e*, gs.writing*`,
+or by a saved filter, which is then applied without its date range. Each task
+belongs to the first area that matches it. Areas are edited with the *Areas*
+button in the *Plan* tab, where the hours that each area received in the last
+four weeks are shown next to it, along with the projects that no area matches
+yet. *Suggest from projects* proposes one area for each group of projects that
+received a noticeable share of your time.
+
+Kinds label time, such as deep work, overhead or life, and each area can be
+given a kind. The list of kinds is edited in the same dialog. A task takes the
+area and kind of its project unless another area or kind is chosen in the
+task's details.
+
+## Plans
+The *Plan* tab is a board for deciding what to work on in a day, a week, a
+month or a custom date range such as a trip. The backlog on the left lists the
+open tasks of the *Home* tab, with its filter, and the two columns on the right
+hold a box for each area in the selected period and the one after it. Dragging
+a task from the backlog into a box plans it for that period. Dropping it into
+another area's box also moves the task to that area, and dragging it back to
+the backlog unplans it. Planned tasks leave the backlog, as on a kanban board.
+On a phone, or without a mouse, the arrows icon on a task opens a menu of
+destinations instead. The + on a box adds a new task straight into it.
+
+Due dates are never changed by planning. When a new day, week or month
+begins, the open tasks of the latest plan of that length are carried into the
+new one, and so a weekly plan keeps working without being recreated every
+week. A notice on the *Home* tab links to the board whenever this happens.
+
+The head of each column shows the time tracked in that period by kind, and the
+chart button shows the same split over recent periods. The history button adds
+the tasks that got time in a period without being planned to its boxes, under
+*Also worked on*. Dragging one of them into a box plans it.
+
+Open tasks without dates that haven't been touched in four weeks are listed
+under *Gone quiet*, below the backlog. The infinity icon marks a task as a
+stream, the clock snoozes it until the next day, week or month starts, and the
+check mark completes it.
+
+## Streams
+Some tasks never finish, such as lectures, meetings or chores, and are kept
+for tracking time. A task is marked as a stream with the *Stream* checkbox in
+its details or when adding it, with a `~` in the quick-add text, or by
+right-clicking its row on the *Home* tab and clicking the infinity icon. Streams
+are listed under the other tasks on the *Home* tab, except pinned ones, which
+stay at the top of the task list. The *Stream* option of the filter shows only
+streams or leaves them out. Streams count toward the *Log*, *Trackers* and
+*Metrics* tabs like any other task, and are never listed as gone quiet.
 
 # Philosophy
 
