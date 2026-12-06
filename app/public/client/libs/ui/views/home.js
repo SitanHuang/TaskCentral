@@ -41,6 +41,8 @@ function ui_menu_select_home(_resetForm) {
     ui_home_add_input_focus();
   });
 
+  ui_quickadd_attach(_home_addForm.find('input[name=name]')[0]);
+
   _home_project_search_input.onkeyup = () => { _home_project_search_input.onchange() };
   _home_project_search_input.onchange = () => {
     try {
@@ -372,22 +374,29 @@ function ui_home_remove_due_date() {
 }
 
 function ui_home_add_trigger() {
-  let name = _home_addForm.find('.input-row input[name=name]').val().trim();
-  if (!name) return;
+  // #project, !due, ^earliest and a leading > in the name win over the form
+  const q = quickadd_parse(_home_addForm.find('.input-row input[name=name]').val());
+  if (!q.name) return;
+
+  if (q.project && !back.data.projects[q.project])
+    back.data.projects[q.project] = project_new();
 
   let earliest = document.getElementById('add-form-earliest');
   let until = document.getElementById('add-form-until');
 
   let task = task_new({
-    name: name,
-    project: _home_addForm.find('.input-row input[name=project]').val() || null,
-    due: task_parse_date_input(_home_addForm.find('.input-row input[name=due]')
+    name: q.name,
+    project: q.project || _home_addForm.find('.input-row input[name=project]').val() || null,
+    due: q.due || task_parse_date_input(_home_addForm.find('.input-row input[name=due]')
            .val()).getTime() || null,
     priority: parseInt(_home_addForm.find('.detail-row input[name=priority]').val()) / 10,
     weight: parseInt(_home_addForm.find('.detail-row input[name=weight]').val()) / 10,
-    earliest: earliest.valueAsNumber ? task_parse_date_input(earliest.value).getTime() : null,
+    earliest: q.earliest || (earliest.valueAsNumber ? task_parse_date_input(earliest.value).getTime() : null),
     until: until.valueAsNumber ? task_parse_date_input(until.value).getTime() : null,
   });
+
+  if (q.stream || $('#add-form-stream')[0].checked)
+    task.stream = true;
 
   let recur = $('#add-form-recurrence')[0].checked;
 
@@ -446,6 +455,35 @@ function ui_home_add_trigger() {
 
   if (recur)
     ui_detail_select_task(task);
+  else if (q.start)
+    ui_task_toggle_timer(task);
+}
+
+/**
+ * Creates a task from quick-add text (#project, !due, ^earliest, leading >).
+ * New projects named in the text are created. Returns the task or null.
+ */
+function ui_quickadd_create_task(text, defaults = {}) {
+  const q = quickadd_parse(text);
+  if (!q.name) return null;
+
+  if (q.project && !back.data.projects[q.project])
+    back.data.projects[q.project] = project_new();
+
+  const task = task_new({
+    name: q.name,
+    project: q.project || defaults.project || null,
+    due: q.due || defaults.due || null,
+    earliest: q.earliest || defaults.earliest || null,
+  });
+  if (q.stream)
+    task.stream = true;
+  task_set(task);
+
+  if (q.start)
+    ui_task_toggle_timer(task);
+
+  return task;
 }
 
 function ui_home_mode_select() {

@@ -1,0 +1,212 @@
+.quickadd {
+  position: relative;
+}
+
+.quickadd .quickadd-input {
+  position: relative;
+  caret-color: var(--text-color);
+}
+
+.quickadd.quickadd-active .quickadd-input {
+  color: transparent;
+}
+
+/* an opaque highlight hides the mirror under the selection, where the input's own text is drawn */
+.quickadd.quickadd-active .quickadd-input::selection {
+  color: HighlightText;
+  background-color: Highlight;
+}
+
+/* geometry and font are copied from the input in JS */
+.quickadd .quickadd-mirror {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  border-style: solid;
+  border-color: transparent;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  color: var(--text-color);
+  visibility: hidden;
+}
+
+.quickadd.quickadd-active .quickadd-mirror {
+  visibility: visible;
+}
+
+.quickadd .quickadd-mirror > span {
+  flex: none;
+}
+
+/* token styles use box-shadow and outline only, since padding or borders would shift the text */
+.quickadd .quickadd-tok {
+  border-radius: 3px;
+}
+
+.quickadd .quickadd-chip {
+  background-color: var(--quickadd-chip-bg);
+  box-shadow: 0 0 0 2px var(--quickadd-chip-bg);
+}
+
+.quickadd .quickadd-new {
+  outline: 1px dashed var(--text-sec-color);
+  outline-offset: 1px;
+}
+
+.quickadd .quickadd-tok-due,
+.quickadd .quickadd-tok-earliest,
+.quickadd .quickadd-tok-start,
+.quickadd .quickadd-tok-stream {
+  /* mixed toward the text color so that the accent stays readable in dark themes */
+  color: color-mix(in srgb, var(--app-primary-color) 55%, var(--text-color));
+  background-color: color-mix(in srgb, var(--app-primary-color) 18%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-primary-color) 18%, transparent);
+}
+
+.quickadd .quickadd-tok.quickadd-invalid {
+  color: var(--text-color);
+  background: none;
+  box-shadow: none;
+  text-decoration: underline wavy var(--theme-color-red) 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+.quickadd .quickadd-overridden {
+  opacity: 0.45;
+}
+
+/* autocomplete menu and cheat sheet */
+.quickadd .quickadd-menu,
+.quickadd .quickadd-sheet {
+  display: none;
+  position: absolute;
+  z-index: 30;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  color: var(--text-color);
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-shadow);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.quickadd .quickadd-menu.open,
+.quickadd.quickadd-help-open .quickadd-sheet {
+  display: block;
+}
+
+.quickadd .quickadd-menu {
+  width: max-content;
+  min-width: 200px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 4px 0;
+  white-space: nowrap;
+}
+
+.quickadd .quickadd-item {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.quickadd .quickadd-item:hover {
+  background-color: var(--hover-fill);
+}
+
+.quickadd .quickadd-item.active {
+  background-color: var(--selected-bg);
+}
+
+.quickadd .quickadd-item project {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.quickadd .quickadd-item-new {
+  color: var(--text-sec-color);
+}
+
+.quickadd .quickadd-item-new i {
+  margin-right: 6px;
+}
+
+.quickadd .quickadd-item-new b {
+  margin-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-color);
+}
+
+.quickadd .quickadd-sheet {
+  width: max-content;
+  padding: 6px 10px;
+  white-space: normal;
+  color: var(--text-sec-color);
+}
+
+.quickadd .quickadd-sheet code {
+  font-family: var(--mono-family);
+  font-size: 0.8rem;
+  color: var(--text-color);
+}
+
+.quickadd .quickadd-help-btn {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  width: 36px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--text-sec-color);
+  opacity: 0.6;
+  font-size: 0.9rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.quickadd:focus-within:not(.quickadd-long) .quickadd-help-btn,
+.quickadd.quickadd-help-open .quickadd-help-btn {
+  display: block;
+}
+
+.quickadd.quickadd-help-open .quickadd-help-btn {
+  opacity: 1;
+}
+
+/* the hint holds one label under each token, positioned in JS */
+.quickadd-hint {
+  position: relative;
+  height: 1.3em;
+  overflow: hidden;
+  font-size: 0.72rem;
+  line-height: 1.3em;
+  color: var(--text-sec-color);
+}
+
+.quickadd-hint.quickadd-hint-empty {
+  display: none;
+}
+
+.quickadd-hint .quickadd-label {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.quickadd-hint .quickadd-label.bad {
+  color: var(--theme-color-red);
+}
