@@ -1,0 +1,344 @@
+/*
+ * Plan board: the backlog beside a grid with one column per period and one
+ * row of boxes per area. Boxes and backlog lists are .plan-card, which shares
+ * Home's list card style.
+ */
+
+.plan-view {
+  position: relative;
+}
+
+.board {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px;
+}
+
+/* three equal columns, since the backlog holds the same task rows as the boxes */
+.board-backlog {
+  flex: 1 1 0;
+  min-width: 0;
+  position: sticky;
+  top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: calc(100dvh - 150px);
+}
+
+.board-backlog > .board-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 3 1 0;
+  min-height: 0;
+  margin: 0;
+}
+
+.board-backlog > .board-quiet {
+  flex: 2 1 0;
+}
+
+/* an empty gone quiet panel keeps only the room for its hint */
+.board-backlog > .board-quiet-empty {
+  flex: 0 0 auto;
+}
+
+.board-backlog > .board-panel {
+  overflow: hidden;
+}
+
+.board-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.board-grid {
+  flex: 2 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--board-cols), minmax(0, 1fr));
+  gap: 6px 8px;
+  align-items: start;
+}
+
+.board .plan-card {
+  margin: 0 0 6px;
+}
+
+.board-grid .plan-card {
+  margin: 0;
+}
+
+/* ---------------- column heads ---------------- */
+
+.board-col-head {
+  padding: 2px 4px 4px;
+  font-size: 0.85rem;
+}
+
+.board-col-head small {
+  color: var(--label-color, var(--text-sec-color));
+  margin-left: 6px;
+}
+
+.board-total {
+  float: right;
+  color: var(--label-color, var(--text-sec-color));
+}
+
+.board-kinds {
+  display: flex;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.board-kind-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--label-color, var(--text-sec-color));
+}
+
+.board-col-head .plan-hint {
+  padding: 0;
+}
+
+/* ---------------- boxes ---------------- */
+
+.board-box-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  background: var(--surface-header, var(--panel-sec-bg));
+  border-bottom: 1px solid var(--hairline, var(--task-border));
+}
+
+.board-box-head .name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--label-color, var(--text-sec-color));
+}
+
+.board-box-head .hours {
+  color: var(--label-color, var(--text-sec-color));
+}
+
+.board-box-head i.fa-plus {
+  width: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: var(--radius-ctl, 4px);
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.board-box-head i.fa-plus:hover {
+  opacity: 1;
+  background: var(--hover-fill, var(--task-hover-bg));
+}
+
+/* the layout never changes during a drag, so the box under the cursor stays put */
+.board-is-dragging .board-box {
+  outline: 1px dashed color-mix(in srgb, var(--text-color) 30%, transparent);
+  outline-offset: -1px;
+}
+
+/* the box (or list) a drop would land in */
+.board-is-dragging .board-box.board-drag-over,
+.board-drag-over {
+  outline: 2px dashed var(--app-primary-color);
+  outline-offset: -2px;
+}
+
+/* work done in a period without being planned for it */
+.board-also {
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  color: var(--label-color, var(--text-sec-color));
+  background: var(--surface-header, var(--panel-sec-bg));
+  border-top: 1px solid var(--hairline, var(--task-border));
+}
+
+/* boxes are narrow: at most two lines per task, the full name on hover */
+.board task primary > name {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.board task.board-dragging {
+  opacity: 0.35;
+}
+
+.board task.board-carried {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--app-primary-color) 45%, transparent);
+}
+
+.board task primary > i.board-move {
+  --fa-opacity: 0.35;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .board task[draggable] {
+    cursor: grab;
+  }
+
+  .board task:hover primary > i.board-move {
+    --fa-opacity: 0.8;
+  }
+}
+
+/* ---------------- backlog ---------------- */
+
+.board-search {
+  flex: 1;
+  min-width: 4em;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--ctl-border, var(--input-box-border));
+  border-radius: var(--radius-ctl, 4px);
+  background: var(--body-bg);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+/* ---------------- move menu ---------------- */
+
+.board-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.board-menu {
+  position: absolute;
+  z-index: 21;
+  width: 160px;
+  padding: 4px;
+  border-radius: var(--radius-overlay, 8px);
+  background: var(--surface-overlay, var(--body-bg));
+  box-shadow: var(--elev-shadow, 0 8px 24px rgb(0 0 0 / 18%));
+}
+
+.board-menu button {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-ctl, 4px);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.board-menu button:hover {
+  background: var(--hover-fill, var(--task-hover-bg));
+}
+
+.board-menu button.current {
+  color: var(--label-color, var(--text-sec-color));
+}
+
+/* ---------------- chart ---------------- */
+
+.board-chart {
+  margin: 6px;
+}
+
+.board-chart .plan-chart {
+  padding: 0 4px;
+}
+
+/* ---------------- narrow screens: one column at a time ---------------- */
+
+@media screen and (max-width: 600px) {
+  .board-label {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 859px) {
+  .board {
+    display: block;
+  }
+
+  .board-backlog {
+    position: static;
+    height: auto;
+  }
+
+  .board-backlog > .board-panel,
+  .board-panel-body {
+    flex: none;
+    overflow: visible;
+  }
+
+  .board-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan-view:not([data-pane="backlog"]) .board-backlog,
+  .plan-view[data-pane="backlog"] .board-grid,
+  .plan-view[data-pane="0"] .board-grid > [data-col="1"],
+  .plan-view[data-pane="1"] .board-grid > [data-col="0"] {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 860px) {
+  .plan-pane-toggle {
+    display: none;
+  }
+}
+
+/* ---------------- Home's plan pane ---------------- */
+
+.home-plan {
+  position: relative;
+  padding: 6px;
+}
+
+.home-plan-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.home-plan-today {
+  color: var(--label-color, var(--text-sec-color));
+  font-size: 0.85rem;
+}
+
+.home-plan-head .plan-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.board.board-single {
+  padding: 0;
+}
+
+/* Home's list as a drop target for unplanning */
+.task-container.board-drag-over {
+  outline: 2px dashed var(--app-primary-color);
+  outline-offset: -2px;
+}

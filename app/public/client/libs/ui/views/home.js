@@ -620,6 +620,9 @@ function ui_home_update_list() {
     _home_project_search_input.onchange();
 
   eval('_ui_home_' + HOME_MODE +'_list')();
+
+  ui_plan_notice_render();
+  ui_home_plan_render();
 }
 
 function _ui_home_task_row_decorate_class($row, task) {

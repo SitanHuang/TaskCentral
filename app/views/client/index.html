@@ -59,13 +59,16 @@
             <a href="#" data-menu="home" class="pure-menu-link">Home</a>
           </li>
           <li class="pure-menu-item">
-            <a href="#" data-menu="gantt" class="pure-menu-link">Gantt</a>
-          </li>
-          <li class="pure-menu-item">
             <a href="#" data-menu="log" class="pure-menu-link">Log</a>
           </li>
           <li class="pure-menu-item">
+            <a href="#" data-menu="plan" class="pure-menu-link">Plan</a>
+          </li>
+          <li class="pure-menu-item">
             <a href="#" data-menu="trackers" class="pure-menu-link">Trackers</a>
+          </li>
+          <li class="pure-menu-item">
+            <a href="#" data-menu="gantt" class="pure-menu-link">Gantt</a>
           </li>
           <li class="pure-menu-item">
             <a href="#" data-menu="metrics" class="pure-menu-link">Metrics</a>
@@ -551,6 +554,7 @@
           </div>
         </grid>
       </div>
+      <div class="plan" oncontextmenu="return false;"></div>
       <div class="trackers" oncontextmenu="return false;">
         <header>
           <div class="actions pad">
@@ -1442,29 +1446,35 @@
     <script src="libs/project.js?releaseDate=20250329"></script>
     <!-- tracker.js is blocked by uOrigin :( -->
     <script src="libs/budget.js?releaseDate=20250329"></script>
+    <script src="libs/plan.js?releaseDate=20261206"></script>
     <script src="libs/backend.js?releaseDate=20250329"></script>
     <script src="libs/competitive.js?releaseDate=20250329"></script>
 
     <script src="libs/fuzzy.js?releaseDate=20250329"></script>
-    <script src="libs/query.js?releaseDate=20250329"></script>
+    <script src="libs/query.js?releaseDate=20261206"></script>
 
     <script src="libs/ui/dialog.js?releaseDate=20250329"></script>
-    <script src="libs/ui/filter.js?releaseDate=20250329"></script>
+    <script src="libs/ui/filter.js?releaseDate=20261206"></script>
+    <script src="libs/ui/view.js?releaseDate=20261206"></script>
+    <script src="libs/ui/quickadd.js?releaseDate=20261206"></script>
 
-    <script src="libs/ui/views/home.js?releaseDate=20250604"></script>
-    <script src="libs/ui/views/details.js?releaseDate=20260727"></script>
+    <script src="libs/ui/views/home.js?releaseDate=20261206"></script>
+    <script src="libs/ui/views/details.js?releaseDate=20261206"></script>
     <script src="libs/ui/views/settings.js?releaseDate=20260727"></script>
     <script src="libs/ui/views/metrics.js?releaseDate=20250329"></script>
 
     <script src="libs/ui/views/project_rules.js?releaseDate=20250329"></script>
+    <script src="libs/ui/views/plan.js?releaseDate=20261206"></script>
+    <script src="libs/ui/views/plan_chart.js?releaseDate=20261206"></script>
+    <script src="libs/ui/views/areas.js?releaseDate=20261206"></script>
 
     <script src="libs/ui/layout.js?releaseDate=20250329"></script>
     <script src="libs/ui/timer.js?releaseDate=20250524R1"></script>
     <script src="libs/ui/themes/loader.js?releaseDate=20250329"></script>
-    <script src="libs/index.js?releaseDate=20260727R2"></script>
+    <script src="libs/index.js?releaseDate=20261206"></script>
 
     <!-- lazy loads stylesheets & images -->
-    <script src="libs/ui/css.js?releaseDate=20250524"></script>
+    <script src="libs/ui/css.js?releaseDate=20261206"></script>
 
     <!-- lazy load non-essential stuff-->
     <script src="libs/ui/tooltips.js?releaseDate=20250329"></script>

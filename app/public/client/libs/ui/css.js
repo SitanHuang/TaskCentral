@@ -32,6 +32,9 @@
     'libs/ui/views/forecast.css',
     'libs/ui/views/settings.css',
     'libs/ui/views/project_rules.css',
+    'libs/ui/views/plan.css',
+    'libs/ui/views/board.css',
+    'libs/ui/quickadd.css',
     'libs/ui/timer.css',
 
     'libs/ui/themes/index.css',

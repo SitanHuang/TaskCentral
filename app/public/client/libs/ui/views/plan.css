@@ -1,0 +1,416 @@
+/*
+ * Plan tab. Sections are white list cards on the grey page, as on Home, and
+ * the list card pattern itself (card, heading, rows, "Show all" link) is
+ * shared with Home's lists in home.css.
+ */
+
+.plan {
+  --plan-bar-bg: color-mix(in srgb, var(--text-color) 8%, transparent);
+  background-color: var(--surface-sunken);
+}
+
+.plan-hint,
+.plan-empty {
+  display: block;
+  padding: 0 8px;
+}
+
+:is(.home, .plan) sub-title .dot {
+  margin-right: 6px;
+}
+
+.plan-hint {
+  color: var(--text-sec-color);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.plan-hint {
+  margin: 0 0 4px;
+}
+
+.plan-empty {
+  color: var(--text-sec-color);
+  line-height: 1.5;
+}
+
+/* ---------------- header ---------------- */
+
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 5px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* segmented control: a track with the selected segment filled in */
+.plan-seg {
+  display: inline-flex;
+  height: var(--ctl-h);
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-ctl);
+  background-color: var(--hover-fill);
+}
+
+.plan-seg .pure-button {
+  margin: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 3px;
+  line-height: calc(var(--ctl-h) - 6px);
+  font-size: 0.85rem;
+  color: var(--text-sec-color);
+  background-color: transparent;
+}
+
+/* the selected segment, and header toggles that are on */
+.plan-seg .pure-button.active,
+.plan-head-tools .pure-button.active {
+  background-color: var(--app-primary-color);
+  color: white;
+}
+
+.plan-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.plan-nav i.fa {
+  width: 28px;
+  line-height: 28px;
+  text-align: center;
+  border-radius: var(--radius-ctl);
+  cursor: pointer;
+}
+
+.plan-nav i.fa:hover {
+  background-color: var(--hover-fill);
+}
+
+.plan-nav .title {
+  font-weight: 500;
+  min-width: 7em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.plan-nav a {
+  margin-left: 6px;
+  font-size: 0.85rem;
+}
+
+.plan-nav select {
+  max-width: 12em;
+}
+
+.plan-head-tools {
+  margin-left: auto;
+}
+
+/* phones: scope and tools on the first line, dates on the second */
+@media screen and (max-width: 600px) {
+  .plan-head {
+    gap: 5px;
+  }
+
+  .plan-head::after {
+    content: '';
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .plan-head-tools {
+    order: 2;
+  }
+
+  .plan-head .plan-nav {
+    order: 4;
+  }
+
+  
+}
+
+/* ---------------- task rows ---------------- */
+
+.plan-hours {
+  color: var(--text-sec-color);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+:is(.home, .plan) .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 100%;
+  flex: 0 0 9px;
+}
+
+:is(.home, .plan) task primary > .plan-hours {
+  padding-left: 8px;
+}
+
+.plan-quiet {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.plan-quiet span {
+  color: var(--text-sec-color);
+  font-size: 0.85rem;
+  min-width: 3em;
+  text-align: right;
+}
+
+.plan-quiet i.fa {
+  width: 26px;
+  line-height: 26px;
+  text-align: center;
+  border-radius: var(--radius-ctl);
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.plan-quiet i.fa:hover {
+  opacity: 1;
+  background: var(--hover-fill);
+}
+
+.plan-add {
+  display: flex;
+  align-items: center;
+  padding: 0 5px;
+  border-bottom: 1px solid var(--hairline);
+  background-color: var(--body-bg);
+}
+
+.plan-add:focus-within {
+  box-shadow: inset 2px 0 0 var(--app-primary-color);
+}
+
+.plan-add i.fa {
+  width: 33px;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.plan-add input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+}
+
+/* ---------------- carried-over notice (Home) ---------------- */
+
+.now-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  background-color: var(--selected-bg);
+}
+
+.now-banner span {
+  flex: 1;
+}
+
+.now-banner i.fa {
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+/* ---------------- Areas editor ---------------- */
+
+/* the list scrolls between a fixed header and footer, so Save stays in view */
+#modal-areas .modal__container {
+  max-width: 760px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#modal-areas form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#modal-areas .modal__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 8px -1em 0;
+  padding: 0 1em 8px;
+}
+
+#modal-areas .modal__footer {
+  flex: none;
+  margin: 0 -1em;
+  padding: 10px 1em 0;
+  border-top: 1px solid var(--hairline);
+}
+
+/*
+ * One line per row: a flexible pattern (or filter) column between fixed
+ * columns, and so the actions never wrap.
+ */
+#modal-areas .area-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+#modal-areas .area-row > * {
+  flex: none;
+  min-width: 0;
+}
+
+#modal-areas .area-row input[type="color"] {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+#modal-areas .area-name {
+  width: 9em;
+}
+
+#modal-areas .kinds-list .area-name {
+  flex: 1 1 auto;
+}
+
+#modal-areas .area-match {
+  width: 7.5em;
+}
+
+#modal-areas .area-patterns {
+  flex: 1 1 0;
+  font-family: var(--mono-family);
+  font-size: 0.85rem;
+}
+
+#modal-areas .area-patterns:invalid {
+  border-color: var(--theme-color-error-bg);
+}
+
+#modal-areas .area-filter {
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#modal-areas .area-filter-summary {
+  flex: 1 1 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-sec-color);
+  font-size: 0.85rem;
+}
+
+#modal-areas .area-row select:not(.area-match) {
+  width: 7em;
+}
+
+#modal-areas .area-hours {
+  width: 4em;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text-sec-color);
+  font-size: 0.85rem;
+}
+
+#modal-areas .area-row i.fa {
+  width: 28px;
+  line-height: 28px;
+  text-align: center;
+  border-radius: var(--radius-ctl);
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+#modal-areas .area-row i.fa:hover {
+  background-color: var(--hover-fill);
+}
+
+#modal-areas .area-row i.fa-trash {
+  color: var(--theme-color-error-bg);
+}
+
+#modal-areas .areas-unmatched {
+  color: var(--text-sec-color);
+  font-size: 0.85rem;
+}
+
+#modal-areas h3 {
+  margin: 1rem 0 0;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+#modal-areas .modal__content > .pure-button {
+  margin: 6px 6px 0 0;
+}
+
+/* phones: name, kind and actions on the first line, the match on its own line */
+@media screen and (max-width: 600px) {
+  #modal-areas .modal__container {
+    padding: 12px;
+  }
+
+  #modal-areas .modal__content {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+
+  #modal-areas .modal__footer {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+
+  #modal-areas .areas-list .area-row {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  #modal-areas .areas-list .area-row::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  #modal-areas .areas-list :is(.area-match, .area-patterns, .area-filter, .area-filter-summary, .area-hours) {
+    order: 2;
+  }
+
+  #modal-areas .area-name {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  #modal-areas .area-row select:not(.area-match) {
+    width: 6.5em;
+  }
+
+  #modal-areas .area-match {
+    width: 6.5em;
+  }
+}
