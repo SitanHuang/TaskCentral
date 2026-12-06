@@ -5,8 +5,8 @@
  *
  * - PlanView, the Plan tab: the backlog (Home's list) and gone quiet on the
  *   left, and the selected period and the next one on the right.
- * - HomePlanPane, Home's right pane when no task is open: one period at a
- *   time, planned by dragging rows over from Home's own list.
+ * - HomePlanPane, Home's right pane when no task is open, with periods stacked
+ *   above one another and Home's list as the backlog.
  *
  * Dragging a task into a box plans it for that period and moves it to that
  * area; dragging it back to a list unplans it. On touch screens the move icon
@@ -29,7 +29,7 @@ function ui_menu_select_plan() {
   _plan_view = _plan_view || new PlanView($('.content-container > div.plan'));
 
   plan_carry_forward();
-  _plan_view.render();
+  _plan_view.showStoredPeriod();
 }
 
 /** opens the Plan tab on a period (default: the current one) of a scope */
@@ -78,7 +78,7 @@ $(document).on('dragend', () => {
 // =========================================
 
 class PlanBoard extends View {
-  constructor(root, state) {
+  constructor(root, state = {}) {
     super(root, Object.assign({
       worked: localStorage.plan_show_worked == '1', // show unplanned work in boxes
       adding: null,       // "column:area" of the box with an open add input
@@ -88,14 +88,106 @@ class PlanBoard extends View {
     this.bindDrag();
   }
 
-  /** subclasses list the periods they plan */
-  columns() {
-    return [];
+  showStoredPeriod() {
+    const scope = localStorage.plan_scope || 'week';
+    const customKey = localStorage.plan_custom_key || null;
+    if (scope != this.state.scope || customKey != this.state.customKey)
+      Object.assign(this.state, { scope, customKey, anchor: null, pane: null, adding: null, moving: null });
+    this.render();
   }
 
-  /** the scope used for snoozing and hints */
+  columns() {
+    const { scope, anchor, customKey } = this.state;
+
+    if (scope == 'custom') {
+      const key = plan_get(customKey) ? customKey : plan_custom_list()[0]?.key;
+      return key ? [plan_custom_period(key)] : [];
+    }
+
+    const first = plan_period(scope, anchor ?? timestamp());
+    return [first, plan_shift(first, 1)];
+  }
+
   scope() {
-    return 'week';
+    return this.state.scope == 'custom' ? 'week' : this.state.scope;
+  }
+
+  scopeTemplate() {
+    return html`
+      <div class="plan-seg">
+        ${Object.entries(PLAN_SCOPE_NAMES).map(([scope, name]) => html`
+          <button class="pure-button ${scope == this.state.scope ? 'active' : ''}"
+            data-action="setScope" aria-pressed="${String(scope == this.state.scope)}" data-arg="${scope}">${name}</button>`)}
+      </div>`;
+  }
+
+  customNavTemplate(period) {
+    const list = plan_custom_list();
+    return html`
+      <div class="plan-nav pure-form">
+        ${list.length ? html`
+          <select data-change="pickCustom" aria-label="Custom plan">
+            ${list.map(p => html`<option value="${p.key}" ${p.key == period?.key ? raw('selected') : ''}>${p.name}</option>`)}
+          </select>` : ''}
+        <button type="button" class="pure-button" data-action="newCustom"
+            title="New custom plan" aria-label="New custom plan"><i class="fa fa-plus" aria-hidden="true"></i></button>
+        ${period ? html`
+          <button type="button" class="pure-button" data-action="editCustom"
+            title="Rename or change dates" aria-label="Rename or change dates"><i class="fa fa-pen" aria-hidden="true"></i></button>
+          <button type="button" class="pure-button" data-action="deleteCustom"
+            title="Delete this plan" aria-label="Delete this plan"><i class="fa fa-trash" aria-hidden="true"></i></button>` : ''}
+      </div>`;
+  }
+
+  setScope(scope) {
+    localStorage.plan_scope = scope;
+    this.set({ scope, anchor: null, pane: null, adding: null, moving: null });
+  }
+
+  selectCustom(customKey) {
+    if (customKey)
+      localStorage.plan_custom_key = customKey;
+    else
+      localStorage.removeItem('plan_custom_key');
+    this.set({ customKey, pane: null, moving: null, adding: null });
+  }
+
+  pickCustom(_, select) {
+    this.selectCustom(select.value);
+  }
+
+  async newCustom() {
+    const name = await ui_prompt('Plan name (e.g., China trip):');
+    if (!name?.trim()) return;
+
+    const range = await _ui_plan_prompt_range();
+    if (!range) return;
+
+    this.selectCustom(plan_custom_new(name.trim(), ...range));
+  }
+
+  async editCustom() {
+    const plan = plan_get(this.columns()[0].key);
+
+    const name = await ui_prompt('Plan name:', plan.name);
+    if (name === null) return;
+    if (name.trim()) plan.name = name.trim();
+
+    const range = await _ui_plan_prompt_range(plan);
+    if (range) [plan.from, plan.to] = range;
+
+    back.set_dirty();
+    this.render();
+  }
+
+  async deleteCustom() {
+    const key = this.columns()[0].key;
+
+    if (!await ui_confirm(`Delete the plan "${plan_get(key).name}"? Tasks stay as they are.`))
+      return;
+
+    plan_delete(key);
+    this.selectCustom(plan_custom_list()[0]?.key);
   }
 
   /** the column (index) whose plan holds a task, if any */
@@ -115,10 +207,10 @@ class PlanBoard extends View {
   gridTemplate(columns, shown = columns.map((_, i) => i)) {
     const plans = columns.map(p => plan_tasks(plan_get(p.key))
       .map(id => back.data.tasks[id]).filter(t => t));
-    const reviews = columns.map(p => p.from <= timestamp() ? plan_review(p) : null);
+    const reviews = columns.map((p, i) => shown.includes(i) && p.from <= timestamp() ? plan_review(p) : null);
 
-    // the hint about dragging goes on the first shown column without a plan
-    this.hintCol = shown.find(i => plan_is_empty(plan_get(columns[i].key)));
+    // the hint about dragging goes on the first column without a plan
+    this.hintCol = columns.findIndex(p => plan_is_empty(plan_get(p.key)));
 
     // one row per area, and one for planned tasks without an area
     const rows = area_list().map(a => a.id);
@@ -180,15 +272,22 @@ class PlanBoard extends View {
 
   boxTemplate(i, area, tasks, review, unplanned = []) {
     const cell = `${i}:${area?.id || ''}`;
-    const hours = review && review.byArea.get(area?.id || null);
+    const hours = review?.byArea.get(area?.id || null) || 0;
+    const share = review?.total ? 100 * hours / review.total : 0;
+    const percent = Math.round(share * 10) / 10;
+    const allocation = review?.total ? `${percent}% of tracked time in this period` : 'No time tracked in this period';
 
     return html`
       <div class="plan-card board-box" data-col="${i}" data-box="${cell}">
-        <div class="board-box-head">
+        <div class="board-box-head" title="${allocation}">
           <span class="dot" style="background: ${area?.color || 'transparent'}"></span>
           <span class="name">${area?.name || 'No area'}</span>
           ${hours ? html`<span class="hours">${_ui_plan_hours(hours)}</span>` : ''}
           ${area ? html`<i class="fa fa-plus" data-action="startAdd" data-arg="${cell}" title="Add a task here"></i>` : ''}
+          <span class="board-area-share" role="meter" aria-label="${area?.name || 'No area'} share of tracked time"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${allocation}">
+            <span style="width: ${share}%; background: ${area?.color || 'var(--text-sec-color)'}"></span>
+          </span>
         </div>
         ${tasks.map(t => html`<div class="plan-task" data-task="${t.id}" data-play="1" data-move="1"
           data-hours="${review ? review.byTask.get(t) || 0 : ''}"></div>`)}
@@ -433,29 +532,10 @@ class PlanBoard extends View {
 class PlanView extends PlanBoard {
   constructor(root) {
     super(root, {
-      scope: localStorage.plan_scope || 'week',
-      anchor: timestamp(),
-      customKey: null,
       pane: null,         // narrow screens show 'backlog' or a column index
       search: '',
       chart: false,
     });
-  }
-
-  columns() {
-    const { scope, anchor, customKey } = this.state;
-
-    if (scope == 'custom') {
-      const key = plan_get(customKey) ? customKey : plan_custom_list()[0]?.key;
-      return key ? [plan_custom_period(key)] : [];
-    }
-
-    const first = plan_period(scope, anchor);
-    return [first, plan_shift(first, 1)];
-  }
-
-  scope() {
-    return this.state.scope == 'custom' ? 'week' : this.state.scope;
   }
 
   template() {
@@ -465,11 +545,7 @@ class PlanView extends PlanBoard {
     return html`
       <div class="plan-view" data-pane="${pane}">
         <header class="plan-head">
-          <div class="plan-seg">
-            ${Object.entries(PLAN_SCOPE_NAMES).map(([scope, name]) => html`
-              <button class="pure-button ${scope == this.state.scope ? 'active' : ''}"
-                data-action="setScope" data-arg="${scope}">${name}</button>`)}
-          </div>
+          ${this.scopeTemplate()}
           ${this.navTemplate(columns[0])}
           <span class="plan-head-tools">
             ${columns.length ? html`
@@ -513,18 +589,7 @@ class PlanView extends PlanBoard {
         </div>`;
     }
 
-    const list = plan_custom_list();
-    return html`
-      <div class="plan-nav pure-form">
-        ${list.length ? html`
-          <select data-change="pickCustom">
-            ${list.map(p => html`<option value="${p.key}" ${p.key == period?.key ? raw('selected') : ''}>${p.name}</option>`)}
-          </select>` : ''}
-        <i class="fa fa-plus" data-action="newCustom" title="New custom plan"></i>
-        ${period ? html`
-          <i class="fa fa-pen" data-action="editCustom" title="Rename or change dates"></i>
-          <i class="fa fa-trash" data-action="deleteCustom" title="Delete this plan"></i>` : ''}
-      </div>`;
+    return this.customNavTemplate(period);
   }
 
   chartTemplate(period) {
@@ -598,11 +663,6 @@ class PlanView extends PlanBoard {
     ui_tooltips_init(this.$root);
   }
 
-  setScope(scope) {
-    localStorage.plan_scope = scope;
-    this.set({ scope, anchor: timestamp(), pane: null, adding: null });
-  }
-
   setPane(pane) {
     this.set({ pane });
   }
@@ -632,44 +692,6 @@ class PlanView extends PlanBoard {
 
   editAreas() {
     ui_areas_open(() => this.render());
-  }
-
-  pickCustom(_, select) {
-    this.set({ customKey: select.value, pane: null });
-  }
-
-  async newCustom() {
-    const name = await ui_prompt('Plan name (e.g., China trip):');
-    if (!name?.trim()) return;
-
-    const range = await _ui_plan_prompt_range();
-    if (!range) return;
-
-    this.set({ customKey: plan_custom_new(name.trim(), ...range), pane: null });
-  }
-
-  async editCustom() {
-    const plan = plan_get(this.columns()[0].key);
-
-    const name = await ui_prompt('Plan name:', plan.name);
-    if (name === null) return;
-    if (name.trim()) plan.name = name.trim();
-
-    const range = await _ui_plan_prompt_range(plan);
-    if (range) [plan.from, plan.to] = range;
-
-    back.set_dirty();
-    this.render();
-  }
-
-  async deleteCustom() {
-    const key = this.columns()[0].key;
-
-    if (!await ui_confirm(`Delete the plan "${plan_get(key).name}"? Tasks stay as they are.`))
-      return;
-
-    plan_delete(key);
-    this.set({ customKey: null });
   }
 }
 
@@ -706,25 +728,10 @@ function ui_home_plan_render() {
     _home_plan.bindListDrop($('.home .task-container'));
   }
 
-  _home_plan.render();
+  _home_plan.showStoredPeriod();
 }
 
 class HomePlanPane extends PlanBoard {
-  constructor(root) {
-    super(root, { index: 0 }); // which of the two periods is shown
-  }
-
-  /** the Plan tab's day, week or month */
-  scope() {
-    const scope = localStorage.plan_scope;
-    return PLAN_SCOPES.includes(scope) ? scope : 'week';
-  }
-
-  columns() {
-    const current = plan_period(this.scope(), timestamp());
-    return [current, plan_shift(current, 1)];
-  }
-
   hintText() {
     return 'Drag tasks from the list into an area to plan them.';
   }
@@ -739,20 +746,22 @@ class HomePlanPane extends PlanBoard {
     const today = plan_working_periods(midnight(now), now).reduce((s, p) => s + p.to - p.from, 0);
 
     return html`
-      <div class="home-plan-head">
-        <span class="plan-seg">
-          ${columns.map((p, i) => html`
-            <button class="pure-button ${i == this.state.index ? 'active' : ''}" data-action="show" data-arg="${i}">
-              ${_ui_plan_relative_name(p)}</button>`)}
-        </span>
-        <span class="home-plan-today" title="Tracked today">Today ${_ui_plan_hours(today)}</span>
-        <span class="plan-head-tools">
-          ${this.workedToggleTemplate()}
-          <a href="#" data-action="openBoard">Open board</a>
-        </span>
-      </div>
-      <div class="board board-single">
-        ${this.gridTemplate(columns, [this.state.index])}
+      <div class="home-plan-layout">
+        <div class="home-plan-head">
+          ${this.scopeTemplate()}
+          <span class="home-plan-today" title="Tracked today">Today ${_ui_plan_hours(today)}</span>
+          <span class="plan-head-tools">
+            ${this.workedToggleTemplate()}
+            <a href="#" data-action="openBoard">Open board</a>
+          </span>
+        </div>
+        ${this.state.scope == 'custom' ? this.customNavTemplate(columns[0]) : ''}
+        <div class="home-plan-periods">
+          ${columns.map((_, i) => html`
+            <section class="board board-single">
+              ${this.gridTemplate(columns, [i])}
+            </section>`)}
+        </div>
       </div>
       ${this.menuTemplate(columns)}
     `;
@@ -782,12 +791,8 @@ class HomePlanPane extends PlanBoard {
       });
   }
 
-  show(i) {
-    this.set({ index: +i, adding: null });
-  }
-
   openBoard() {
-    ui_plan_open(this.scope());
+    ui_plan_open(this.state.scope, timestamp(), this.state.customKey);
   }
 }
 

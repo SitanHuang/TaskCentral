@@ -33,7 +33,7 @@
     'libs/ui/views/settings.css',
     'libs/ui/views/project_rules.css',
     'libs/ui/views/plan.css',
-    'libs/ui/views/board.css',
+    'libs/ui/views/board.css?layout=3',
     'libs/ui/quickadd.css',
     'libs/ui/timer.css',
 
@@ -93,7 +93,7 @@
 
   links.forEach(x => {
     var link = document.createElement('link');
-    link.href = x + '?releaseDate=' + encodeURIComponent(RELEASE_DATE);
+    link.href = x + (x.includes('?') ? '&' : '?') + 'releaseDate=' + encodeURIComponent(RELEASE_DATE);
     link.rel = 'stylesheet';
     link.type = 'text/css';
     link.onload = link_onload;

@@ -112,14 +112,27 @@
 /* ---------------- boxes ---------------- */
 
 .board-box-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  padding: 2px 8px;
+  padding: 2px 8px 4px;
   font-size: 0.8rem;
   background: var(--surface-header, var(--panel-sec-bg));
   border-bottom: 1px solid var(--hairline, var(--task-border));
+}
+
+.board-area-share {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--hairline);
+}
+
+.board-area-share > span {
+  display: block;
+  height: 100%;
 }
 
 .board-box-head .name {
@@ -310,12 +323,14 @@
 /* ---------------- Home's plan pane ---------------- */
 
 .home-plan {
+  height: 100%;
   position: relative;
   padding: 6px;
 }
 
 .home-plan-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
@@ -335,6 +350,38 @@
 
 .board.board-single {
   padding: 0;
+}
+
+.home-plan-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.home-plan-layout > .home-plan-head,
+.home-plan-layout > .plan-nav {
+  flex: none;
+}
+
+.home-plan-periods {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.home-plan-periods > .board-single:first-child:not(:only-child) {
+  min-height: 50%;
+}
+
+.home-plan .board-single + .board-single {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.home-plan-layout > .plan-nav {
+  display: flex;
+  margin-bottom: 6px;
 }
 
 /* Home's list as a drop target for unplanning */
