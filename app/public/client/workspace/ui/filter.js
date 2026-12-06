@@ -74,7 +74,7 @@ function ui_filter_open(target, callback, showDates = true) {
     input.valueAsNumber = target[x];
   });
 
-  MicroModal.show('modal-filter');
+  ui_navigation_modal('modal-filter');
 }
 
 function _ui_filter_form_to_query() {

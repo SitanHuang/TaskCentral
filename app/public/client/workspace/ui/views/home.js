@@ -156,31 +156,14 @@ function _ui_home_project_raise_modal(onsubmit, oldname, suggestedName) {
   $modal.find('form button[type=submit]').attr('onclick', onsubmit + ';return false');
   $modal.find('input').val('');
   const project = back.data.projects[oldname];
-  const color = suggestedName ? project_display_color(suggestedName) : project?.color || randomColor();
-  $modal.find('input[name=color]').val(color);
 
   $modal.find('input[name="hidden"]')[0].checked = !!project?.hidden;
 
   $modal.find('input[name="old-name"]').val(oldname || '');
   const nameInput = _home_proj_form.elements.name;
   nameInput.value = oldname || suggestedName || '';
-  nameInput.setCustomValidity('');
-  nameInput.oninput = () => nameInput.setCustomValidity('');
 
-  let $colors = $modal.find('.pure-g.colors-container');
-  $colors.html('');
-
-  for (let i = 0; i < 3 * 5; i++) {
-    let c = randomColor();
-    let div = $(`
-        <div class="pure-u-1-5">
-          <color style="background-color: ${c}"></color>
-        </div>
-        `)
-    div.click(() => {
-      $modal.find('input[name=color]').val(c);
-    }).appendTo($colors);
-  }
+  project_init_color_picker(_home_proj_form, oldname);
 
   ui_navigation_modal('modal-home-new-proj');
 }
@@ -396,7 +379,7 @@ function ui_home_add_trigger() {
   if (!q.name) { ui_home_focus_input(); return; }
 
   if (q.project && !back.data.projects[q.project])
-    back.data.projects[q.project] = project_new();
+    back.data.projects[q.project] = project_new_at(q.project);
 
   let earliest = document.getElementById('add-form-earliest');
   let until = document.getElementById('add-form-until');
@@ -498,7 +481,7 @@ function ui_quickadd_create_task(text, defaults = {}) {
   if (!q.name) return null;
 
   if (q.project && !back.data.projects[q.project])
-    back.data.projects[q.project] = project_new();
+    back.data.projects[q.project] = project_new_at(q.project);
 
   const task = task_new({
     name: q.name,
@@ -664,11 +647,10 @@ function ui_home_update_mode_btn() {
     select.value = 'filtered';
   } else select.value = HOME_MODE;
   select.title = label;
-  for (const row of document.querySelectorAll('#project-tree [data-project-path]')) {
-    if (row.dataset.projectPath == (HOME_QUERY.__project?.path || '')) row.setAttribute('aria-current', 'true');
-    else row.removeAttribute('aria-current');
+  if (_ui_menu_current_menu == 'home') {
+    ui_explorer_mark_selected(HOME_QUERY.__project?.path);
+    ui_workspace_project_path(HOME_QUERY.__project?.path);
   }
-  if (_ui_menu_current_menu == 'home') ui_workspace_project_path(HOME_QUERY.__project?.path);
 }
 
 function ui_home_update_list() {
@@ -805,8 +787,17 @@ function ui_task_row(task, icons = '') {
       }
     });
 
-  if (task.project)
-    project_create_chip(task.project).attr('title', task.project).appendTo($row.find('.project'));
+  if (task.project) {
+    const chip = $('<button type="button" class="task-project-link"></button>')
+      .attr('aria-label', 'Show ' + task.project + ' in the project tree')
+      .append(project_create_chip(task.project)).appendTo($row.find('.project'));
+    chip.click(() => {
+      if (_ui_menu_current_menu != 'home' || _selected_task)
+        workspaceViews.find(link => link.dataset.menu == 'home').click();
+      ui_home_scope_project(task.project);
+      ui_explorer_reveal(task.project);
+    });
+  }
 
   // icons and the project chip have their own actions
   $row.find('primary > i, .task-meta > .project').click((e) => {
@@ -936,23 +927,13 @@ function _ui_home_gen_task_row(task) {
     $row.removeClass('context-menu');
   })
 
-  $row.find('.project project').click(() => ui_home_scope_project(task.project));
 
   return $row;
 }
 
-/** Streams are sorted by activity before the current session. */
 function _ui_home_stream_list_gen(streams) {
   const $list = _home_con.find('.task-container > .stream-list').html('');
   if (!streams.length) return $list.hide();
-
-  const activity = new Map(streams.map(task => {
-    if (task.status != 'start') return [task, plan_last_activity(task)];
-    const start = task_get_latest_start_stamp(task);
-    const log = task.log.filter(entry => entry.type != 'start' || entry.time != start);
-    return [task, plan_last_activity({ ...task, log })];
-  }));
-  streams.sort((a, b) => activity.get(b) - activity.get(a));
 
   $list.show().append('<sub-title>Streams</sub-title>');
   streams.forEach(t => _ui_home_gen_task_row(t).appendTo($list));

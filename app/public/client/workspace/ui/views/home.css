@@ -236,6 +236,15 @@ task .task-meta > .project {
   min-width: 0;
 }
 
+task .task-project-link {
+  display: inline-flex;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
 task .task-meta .date-due { padding-inline: 2px; }
 task .task-meta project {
   font-size: inherit;
@@ -348,6 +357,12 @@ task .task-meta project {
   margin-top: 2px;
 }
 
+#add-form .detail-row sub-title:has(.edit-projects-btn) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 #add-form .detail-row subtitle,
 #add-form .detail-row .recur-form,
 #add-form .detail-row .pure-form,
@@ -396,6 +411,11 @@ task .task-meta project {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+#add-form .capture-project-choices .project-edit {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
 }
 #add-form .capture-project-choices .project-choice { min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: start; }
 #add-form .capture-project-choices button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

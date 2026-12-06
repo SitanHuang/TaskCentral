@@ -5,6 +5,7 @@ function ui_task_finder_init() {
   const lastActivity = new Map();
   const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   let items = [];
+  const commands = new Map();
   let selected;
   let limit;
 
@@ -34,9 +35,56 @@ function ui_task_finder_init() {
     results.append(item);
   }
 
+  function listCommands(query) {
+    commands.clear();
+    const home = workspaceViews.find(link => link.dataset.menu == 'home');
+    const context = document.querySelectorAll('.explorer-section[data-context~="' + _ui_menu_current_menu + '"] > button.tree-row');
+    const actions = [...context].filter(button => button.style.display != 'none');
+    const entries = actions.map(button => [button.textContent.trim().replace('Edit filter…', 'Edit filters'), button, () => button.click()]);
+    if (_ui_menu_current_menu == 'treemap') {
+      const button = document.querySelector('.treemap-filter');
+      entries.push(['Edit filters', button, () => button.click()]);
+    }
+    entries.push(['Add task', home, () => { home.click(); ui_home_focus_input(); }, 'add']);
+    if (_ui_menu_current_menu == 'plan') {
+      for (const button of document.querySelectorAll('.plan [data-action="editAreas"], .plan [aria-label="Unplanned work"]'))
+        entries.push([button.getAttribute('aria-label'), button, () => button.click()]);
+    }
+    if (!entries.some(([label]) => label == 'Edit filters')) {
+      const button = document.querySelector('[data-context="home"] .codicon-filter').parentElement;
+      entries.push(['Edit Home filters', button, () => { home.click(); button.click(); }]);
+    }
+    const projectButton = document.getElementById('capture-new-project');
+    entries.push(['New project', projectButton, () => { home.click(); projectButton.click(); }, 'new-folder']);
+    const views = workspaceViews.map(link => [link.textContent.trim(), link, () => link.click()]);
+    function group(label, rows) {
+      const matches = rows.filter(([name]) => query.split(/\s+/).every(word => name.toLowerCase().includes(word)));
+      if (!matches.length) return;
+      heading(label);
+      for (const [name, source, run, glyph] of matches) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        const icon = document.createElement('i');
+        icon.className = glyph ? 'codicon codicon-' + glyph : source.querySelector('i').className;
+        icon.setAttribute('aria-hidden', 'true');
+        item.append(icon, ui_suggest_label(name, query));
+        option(item, 'pick-command-' + commands.size);
+        commands.set(item.id, run);
+      }
+    }
+    if (views.some(([label]) => label.toLowerCase() == query)) {
+      group('Views', views);
+      group('Actions', entries);
+    } else {
+      group('Actions', entries);
+      group('Views', views);
+    }
+  }
+
   function filter(selectedIndex = 0) {
     const query = search.value.trim().toLowerCase();
     results.replaceChildren();
+    if (query) listCommands(query);
     const matches = (query ? Object.values(back.data.tasks).filter(task_search_matcher(query)) :
       _ui_log_picker_tasks('').filter(task => !task.hidden).slice(0, 6)).map(task => {
       if (!lastActivity.has(task.id)) lastActivity.set(task.id, plan_last_activity(task));
@@ -79,11 +127,12 @@ function ui_task_finder_init() {
       more.textContent = 'Show more tasks (' + limit + ' of ' + matches.length + ')';
       option(more, 'pick-more');
     }
+    if (!query) listCommands(query);
     items = [...results.querySelectorAll('.picker-item')];
     highlight(selectedIndex);
     if (!items.length) {
       const empty = document.createElement('p');
-      empty.textContent = query ? 'No matching tasks' : 'Enter a task or project name.';
+      empty.textContent = 'No matching tasks, views or actions.';
       results.append(empty);
     }
   }
@@ -114,6 +163,13 @@ function ui_task_finder_init() {
         limit += 30;
         filter(items.indexOf(item));
         search.focus();
+        return;
+      }
+      const run = commands.get(item.id);
+      if (run) {
+        // Finish the picker's Back step before opening another view or editor.
+        window.addEventListener('popstate', run, { once: true });
+        dialog.close();
         return;
       }
       dialog.close();

@@ -175,31 +175,15 @@ function _ui_home_project_raise_modal(onsubmit, oldname) {
   _home_proj_form = $modal.find('form')[0];
   $modal.find('form button[type=submit]').attr('onclick', onsubmit + ';return false');
   $modal.find('input').val('');
-  $modal.find('input[name=color]').val(randomColor());
 
-  let project = back.data.projects[oldname];
-  if (project?.color)
-    $modal.find('input[name=color]').val(project.color);
+  const project = back.data.projects[oldname];
 
   $modal.find('input[name="hidden"]')[0].checked = !!project?.hidden;
 
   $modal.find('input[name="old-name"]').val(oldname || '');
   $modal.find('input[name="name"]').val(oldname || '');
 
-  let $colors = $modal.find('.pure-g.colors-container');
-  $colors.html('');
-
-  for (let i = 0; i < 3 * 5; i++) {
-    let c = randomColor();
-    let div = $(`
-        <div class="pure-u-1-5">
-          <color style="background-color: ${c}"></color>
-        </div>
-        `)
-    div.click(() => {
-      $modal.find('input[name=color]').val(c);
-    }).appendTo($colors);
-  }
+  project_init_color_picker(_home_proj_form, oldname);
 
   history.pushState("modal-home-new-proj", null, null);
   window.onpopstate = function (event) {
@@ -359,7 +343,7 @@ function ui_home_add_trigger() {
   if (!q.name) return;
 
   if (q.project && !back.data.projects[q.project])
-    back.data.projects[q.project] = project_new();
+    back.data.projects[q.project] = project_new_at(q.project);
 
   let earliest = document.getElementById('add-form-earliest');
   let until = document.getElementById('add-form-until');
@@ -449,7 +433,7 @@ function ui_quickadd_create_task(text, defaults = {}) {
   if (!q.name) return null;
 
   if (q.project && !back.data.projects[q.project])
-    back.data.projects[q.project] = project_new();
+    back.data.projects[q.project] = project_new_at(q.project);
 
   const task = task_new({
     name: q.name,
@@ -708,7 +692,13 @@ function ui_task_row(task, icons = '') {
   $row.find('name').text(task.name);
 
   if (task.project)
-    project_create_chip(task.project).appendTo($row.find('.project'));
+    $('<button type="button" class="task-project-link"></button>')
+      .attr('aria-label', 'Filter Home by ' + task.project)
+      .append(project_create_chip(task.project)).appendTo($row.find('.project'))
+      .click(() => {
+        HOME_QUERY.queries[0].projects = [task.project];
+        ui_menu_select('home');
+      });
 
   // icons and the project chip have their own actions
   $row.find('primary > *:is(i, .project)').click((e) => {
@@ -806,23 +796,12 @@ function _ui_home_gen_task_row(task) {
     $row.removeClass('context-menu');
   })
 
-  $row.find('.project project').click(() => {
-    HOME_QUERY.queries[0].projects = [task.project];
-    ui_menu_select_home();
-  });
-
   return $row;
 }
 
-/** streams get their own list under the tasks, most recently used first */
 function _ui_home_stream_list_gen(streams) {
   const $list = _home_con.find('.task-container > .stream-list').html('');
   if (!streams.length) return $list.hide();
-
-  streams.sort((a, b) =>
-    ((b.id == back.data.started) - (a.id == back.data.started)) ||
-    (plan_last_activity(b) - plan_last_activity(a))
-  );
 
   $list.show().append('<sub-title>Streams</sub-title>');
   streams.forEach(t => _ui_home_gen_task_row(t).appendTo($list));

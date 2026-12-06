@@ -12,17 +12,26 @@ function project_new(obj) {
   return obj;
 }
 
+function project_rgb_bytes(color) {
+  const rgb = d3.color(color)?.rgb();
+  if (rgb && Number.isFinite(rgb.r))
+    return [rgb.r, rgb.g, rgb.b].map(n => Math.round(Math.min(255, Math.max(0, n))));
+}
+
+function project_hex(bytes) {
+  return '#' + bytes.map(n => n.toString(16).padStart(2, '0')).join('');
+}
+
 /** Build once per project tree or chart so every node uses the same account colors. */
-function project_display_palette() {
+function project_display_palette(fallback = back.data.projects.default?.color) {
   const projects = back.data.projects;
   const colors = new Map();
   const descendants = new Map();
 
   for (const [name, project] of Object.entries(projects)) {
     colors.set(name, project.color);
-    const rgb = d3.color(project.color)?.rgb();
-    if (!rgb || !Number.isFinite(rgb.r)) continue;
-    const bytes = [rgb.r, rgb.g, rgb.b].map(n => Math.round(Math.min(255, Math.max(0, n))));
+    const bytes = project_rgb_bytes(project.color);
+    if (!bytes) continue;
     const key = bytes.join(',');
 
     for (let dot = name.lastIndexOf('.'); dot > 0; dot = name.lastIndexOf('.', dot - 1)) {
@@ -37,11 +46,52 @@ function project_display_palette() {
     const channels = [0, 1, 2].map(channel => {
       let sum = 0;
       for (const bytes of children.values()) sum += bytes[channel];
-      return Math.round(sum / children.size).toString(16).padStart(2, '0');
+      return Math.round(sum / children.size);
     });
-    colors.set(parent, '#' + channels.join(''));
+    colors.set(parent, project_hex(channels));
   }
-  return path => colors.get(path) || colors.get('default');
+  return path => colors.get(path) || fallback;
+}
+
+function project_creation_color(name, colors = project_display_palette(null)) {
+  const parts = name.split('.');
+  while (parts.length) {
+    const bytes = project_rgb_bytes(colors(parts.join('.')));
+    if (bytes) return project_hex(bytes);
+    parts.pop();
+  }
+}
+
+function project_new_at(name) {
+  const color = project_creation_color(name);
+  return project_new(color ? { color, fontColor: fontColorFromHex(color) } : {});
+}
+
+function project_init_color_picker(form, oldName) {
+  const nameInput = form.elements.name;
+  const colorInput = form.elements.color;
+  const colors = project_display_palette(null);
+  const initial = (oldName && project_creation_color(oldName, colors)) || randomColor();
+  let automatic = !oldName;
+  colorInput.value = initial;
+  colorInput.oninput = () => { automatic = false; };
+  nameInput.oninput = () => {
+    nameInput.setCustomValidity('');
+    if (automatic) colorInput.value = project_creation_color(nameInput.value.trim(), colors) || initial;
+  };
+  nameInput.oninput();
+
+  const swatches = form.querySelector('.colors-container');
+  swatches.replaceChildren();
+  for (let i = 0; i < 15; i++) {
+    const color = randomColor();
+    const swatch = $('<div class="pure-u-1-5"><color></color></div>').appendTo(swatches);
+    swatch.find('color').css('background-color', color);
+    swatch.click(() => {
+      colorInput.value = color;
+      automatic = false;
+    });
+  }
 }
 
 function project_display_color(path) {

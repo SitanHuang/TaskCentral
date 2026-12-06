@@ -6,7 +6,8 @@
 
 function _ui_log_gen_daily_periods(tasks, date) {
   if (LOG_QUERY.__project)
-    tasks = tasks.filter(task => task.project == LOG_QUERY.__project);
+    tasks = tasks.filter(task => task.project == LOG_QUERY.__project ||
+      (LOG_QUERY.__projectChildren && task.project?.startsWith(LOG_QUERY.__project + '.')));
   const from = new Date(date).getTime();
   return _ui_log_gen_periods(tasks, from, _ui_log_next_day(from));
 }

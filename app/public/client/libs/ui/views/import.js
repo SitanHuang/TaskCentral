@@ -61,7 +61,7 @@ async function _ui_import_exec_commands(commands) {
     if (!proj) {
       await ui_alert(`Project "${task.project}" hasn't been created. System will create one for you.`);
 
-      back.data.projects[task.project] = project_new();
+      back.data.projects[task.project] = project_new_at(task.project);
     }
 
     task_set(task);

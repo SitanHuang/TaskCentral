@@ -83,7 +83,10 @@ class TrackerTreemap {
     };
     root.querySelector('.treemap-breakdown').onclick = e => {
       const row = e.target.closest('button');
-      if (row) this.select(this.nodes.get(row.dataset.id));
+      if (!row) return;
+      const node = this.nodes.get(row.dataset.id);
+      this.select(node);
+      if (node.path) ui_explorer_reveal(node.path);
     };
     new ResizeObserver(() => {
       if (this.chart.clientWidth && this.chart.data) Plotly.Plots.resize(this.chart);
@@ -163,6 +166,7 @@ class TrackerTreemap {
   openPath(path, focus = true) {
     this.state.path = path;
     this.render();
+    ui_explorer_projects();
     if (focus) this.root.querySelector('.treemap-summary h2').focus();
   }
 

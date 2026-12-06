@@ -52,6 +52,12 @@ function ui_workspace_init() {
   document.getElementById('sidebar-toggle').onclick = () => ui_workspace_sidebar(true);
   document.getElementById('close-options').onclick = () => ui_workspace_sidebar(false);
   document.querySelector('.drawer-backdrop').onclick = () => ui_workspace_sidebar(false);
+  const projectSection = document.getElementById('project-tree').closest('details');
+  const key = 'tc_project_tree:' + back.user.name;
+  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  _explorerExpanded = new Set(saved.expanded);
+  projectSection.open = !saved.closed;
+  projectSection.addEventListener('toggle', ui_explorer_save_folds);
   ui_home_init_view_select();
   document.querySelector('#editor-project button').onclick = async () => {
     if (_ui_menu_current_menu == 'home') {
@@ -89,7 +95,7 @@ function ui_workspace_open(id) {
     section.hidden = !section.dataset.context.split(' ').includes(id);
   }
   const labels = { home: 'Filters', log: 'Filters', plan: 'Areas', settings: 'Categories',
-    trackers: 'Tracker options', treemap: 'Saved filters', cookbook: 'Contents',
+    trackers: 'Tracker options', treemap: 'Filters', cookbook: 'Contents',
     metrics: 'Filters', forecast: 'Filters', gantt: 'Timeline' };
   const options = document.getElementById('sidebar-toggle');
   options.hidden = !labels[id];
@@ -120,6 +126,35 @@ function ui_explorer_row(label, glyph, callback) {
 }
 
 let _explorerProjectsKey;
+let _explorerExpanded;
+
+function ui_explorer_save_folds() {
+  const section = document.getElementById('project-tree').closest('details');
+  localStorage.setItem('tc_project_tree:' + back.user.name,
+    JSON.stringify({ expanded: [..._explorerExpanded], closed: !section.open }));
+}
+
+function ui_explorer_reveal(path) {
+  const tree = document.getElementById('project-tree');
+  tree.closest('details').open = true;
+  ui_explorer_projects(path);
+  if (workspaceNarrow.matches) ui_workspace_sidebar(true);
+  const row = tree.querySelector('[data-project-path="' + CSS.escape(path) + '"]');
+  row?.focus();
+  row?.scrollIntoView({ block: 'nearest' });
+}
+
+function ui_explorer_mark_selected(path) {
+  const tree = document.getElementById('project-tree');
+  tree.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  tree.querySelector('[data-project-path="' + CSS.escape(path || '') + '"]')?.setAttribute('aria-current', 'true');
+}
+
+function ui_explorer_selected() {
+  if (_ui_menu_current_menu == 'log') return LOG_QUERY.__project;
+  if (_ui_menu_current_menu == 'treemap') return _tracker_treemap.state.path;
+  return HOME_QUERY.__project?.path;
+}
 
 function ui_explorer_new_project(path, entry, trigger) {
   const tree = document.getElementById('project-tree');
@@ -155,7 +190,7 @@ function ui_explorer_new_project(path, entry, trigger) {
     else if (Object.hasOwn(back.data.projects, full))
       input.setCustomValidity('A project with this name already exists.');
     if (!input.reportValidity()) return;
-    back.data.projects[full] = project_new({});
+    back.data.projects[full] = project_new_at(full);
     back.set_dirty();
     if (_home_addForm.hasClass('focus-within')) _ui_home_add_update_actions();
     ui_explorer_projects(full);
@@ -165,13 +200,22 @@ function ui_explorer_new_project(path, entry, trigger) {
 
 function ui_explorer_projects(reveal) {
   const projects = back.data.projects;
-  const names = Object.keys(projects).filter(name => name != 'default' && !projects[name].hidden).sort();
-  const key = JSON.stringify(names.map(name => [name, projects[name].color]));
-  if (key == _explorerProjectsKey && !reveal) return;
+  const selected = ui_explorer_selected();
+  const names = Object.keys(projects).filter(name => name != 'default' && !projects[name].hidden);
+  if (reveal && !names.includes(reveal)) names.push(reveal);
+  const key = JSON.stringify([_ui_menu_current_menu, names.map(name => [name, projects[name]?.color])]);
+  if (key == _explorerProjectsKey && !reveal) {
+    ui_explorer_mark_selected(selected);
+    return;
+  }
   _explorerProjectsKey = key;
   const tree = document.getElementById('project-tree');
-  const expanded = new Set([...tree.querySelectorAll('.project-disclosure[aria-expanded=true]')]
-    .map(button => button.parentElement.querySelector('[data-project-path]').dataset.projectPath));
+  if (reveal) {
+    for (let dot = reveal.indexOf('.'); dot >= 0; dot = reveal.indexOf('.', dot + 1))
+      _explorerExpanded.add(reveal.slice(0, dot));
+    if (names.some(name => name.startsWith(reveal + '.'))) _explorerExpanded.add(reveal);
+    ui_explorer_save_folds();
+  }
   const colors = project_display_palette();
   const root = new Map();
   for (const path of names) {
@@ -197,14 +241,19 @@ function ui_explorer_projects(reveal) {
   function makeEntry(path, label, folder) {
     const entry = document.createElement('div');
     entry.className = 'project-entry';
-    const row = ui_explorer_row(label, folder ? 'folder' : 'file', () => ui_home_scope_project(path || null, !!path));
+    const row = ui_explorer_row(label, folder ? 'folder' : 'file', () => {
+      if (_ui_menu_current_menu == 'log') ui_log_scope_project(path || null, folder && !!path);
+      else if (_ui_menu_current_menu == 'treemap') _tracker_treemap.openPath(path || null, false);
+      else ui_home_scope_project(path || null, !!path);
+    });
     row.dataset.projectPath = path;
-    if ((HOME_QUERY.__project?.path || '') == path) row.setAttribute('aria-current', 'true');
+    if ((ui_explorer_selected() || '') == path) row.setAttribute('aria-current', 'true');
     if (path) {
       row.title = 'Filter by ' + path;
       row.style.setProperty('--folder-color', colors(path));
     } else row.classList.add('project-root');
     entry.append(row);
+    if (_ui_menu_current_menu != 'home') return entry;
     action(entry, 'new-folder', path ? 'New project under ' + path : 'New top-level project',
       button => ui_explorer_new_project(path, entry, button));
     if (path && path != 'default') {
@@ -240,10 +289,16 @@ function ui_explorer_projects(reveal) {
         toggle.setAttribute('aria-label', (open ? 'Collapse ' : 'Expand ') + path);
         if (open && !group.childElementCount) populate(group, children, path);
       }
-      toggle.onclick = () => expand(group.hidden);
+      toggle.onclick = () => {
+        const open = group.hidden;
+        if (open) _explorerExpanded.add(path);
+        else _explorerExpanded.delete(path);
+        expand(open);
+        ui_explorer_save_folds();
+      };
       entry.prepend(toggle);
       parent.append(group);
-      expand(expanded.has(path) || !!reveal?.startsWith(path + '.'));
+      expand(_explorerExpanded.has(path));
     }
   }
   tree.replaceChildren(makeEntry('', 'All projects', true));
@@ -259,7 +314,7 @@ function ui_explorer_index(container, entries) {
 }
 
 function ui_workspace_index(id) {
-  if (id == 'home') ui_explorer_projects();
+  if (['home', 'log', 'treemap'].includes(id)) ui_explorer_projects();
   if (id == 'trackers') ui_explorer_index('explorer-trackers', back.data.trackers.map((tracker, i) =>
     [tracker.name, 'pie-chart', () => document.querySelector('.trackers-list tracker[data-index="' + i + '"]')]));
   if (id == 'cookbook') ui_explorer_index('cookbook-outline', [...document.querySelectorAll('.cookbook h1, .cookbook h2')]

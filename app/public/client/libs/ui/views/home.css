@@ -322,6 +322,12 @@
   margin-top: 2px;
 }
 
+#add-form .detail-row sub-title:has(.edit-projects-btn) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 #add-form .detail-row subtitle,
 #add-form .detail-row .recur-form,
 #add-form .detail-row .pure-form,
@@ -514,4 +520,14 @@
     pointer-events: all;
     cursor: grab;
   }
+}
+
+task .task-project-link {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
 }

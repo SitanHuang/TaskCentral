@@ -88,8 +88,9 @@ async function ui_log_render() {
   }
 }
 
-function ui_log_scope_project(path) {
+function ui_log_scope_project(path, includeChildren = false) {
   LOG_QUERY.__project = path;
+  LOG_QUERY.__projectChildren = includeChildren;
   return _ui_log_rerender();
 }
 
@@ -239,6 +240,7 @@ function _ui_log_render_daily_change(stamp) {
   _log_daily_stamp = stamp;
   if (_ui_menu_current_menu == 'log') {
     ui_workspace_project_path(LOG_QUERY.__project);
+    ui_explorer_projects();
   }
   ui_log_remember();
   let date = new Date(stamp);
@@ -284,14 +286,14 @@ function _ui_log_render_daily_change(stamp) {
     $p.find('name').text(period.task.name);
 
     let proj = period.task.project;
-    if (proj && back.data.projects[proj]) {
+    if (proj) {
       const filter = $('<button type="button" class="log-project"></button>')
         .attr('aria-label', 'Filter by project ' + proj)
         .append(project_create_chip(proj))
         .appendTo($p);
       filter.click(async () => {
         await ui_log_scope_project(proj);
-        document.querySelector('#editor-project button').focus({ preventScroll: true });
+        ui_explorer_reveal(proj);
       });
     }
 

@@ -1,13 +1,11 @@
-const RELEASE_DATE = '20261206R5';
+const RELEASE_DATE = '20261206R7';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 
 const RELEASE_NOTES = `
-- Choose Classic or Workspace on first use, or switch in Settings. The choice follows your account.
-- Workspace includes a project sidebar, phone navigation, a daily session editor and a weekly project treemap.
-- The running timer opens full screen. Minimize it to see the clock beside the task and in the status bar.
-- Home remembers the planning period. Home and Plan show how recorded time is split between areas.
-- Priority and weight share a slider with numeric entry. Future time is shaded in the Log calendar.
+- Streams follow the active Home view’s filters and sort order.
+- New projects inherit their parent’s color. Project chip controls are aligned in Firefox.
+- In Workspace, Ctrl+P (⌘P on Mac) finds tasks, views and actions. Project labels on task rows and Log entries reveal their place in the tree. Expanded folders are remembered on this device.
 `;
 
 function ui_release_notice(show) {

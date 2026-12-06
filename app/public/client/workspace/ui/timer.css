@@ -30,9 +30,11 @@
   align-self: center;
   min-inline-size: 7ch;
   margin-inline-end: 6px;
-  padding-inline: 2px 6px;
+  padding: 2px 6px;
   border-inline-end: 1px solid var(--chrome-border);
-  color: var(--text-color);
+  border-radius: 2px;
+  background: var(--app-primary-color);
+  color: var(--timer-foreground);
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
   text-align: end;
