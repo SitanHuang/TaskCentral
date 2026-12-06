@@ -13,6 +13,68 @@ let _log_label;
 // open the task of the block under it
 let _log_click_block = false;
 
+const LOG_FUTURE_MESSAGE = 'Future time can’t be logged.';
+let _log_future_tick;
+let _log_future_notice;
+
+function _ui_log_mark_future() {
+  clearTimeout(_log_future_tick);
+  const now = timestamp();
+  let hasFuture = false;
+  for (const col of _log_content.querySelectorAll('day')) {
+    const day = +col.dataset.from;
+    const backdrop = col.firstElementChild;
+    let zone = backdrop.querySelector('.log-future-zone');
+    if (_ui_log_next_day(day) <= now) {
+      zone?.remove();
+      continue;
+    }
+    hasFuture = true;
+    if (!zone) {
+      zone = document.createElement('span');
+      zone.className = 'log-future-zone';
+      zone.title = LOG_FUTURE_MESSAGE;
+      backdrop.prepend(zone);
+    }
+    zone.style.top = (day > now ? 0 : _ui_log_mins(now) / 1440 * 100) + '%';
+  }
+  const hint = _log_content.closest('cal').querySelector('.log-hint');
+  let key = hint.querySelector('.log-future-key');
+  if (hasFuture) {
+    if (!key) {
+      key = document.createElement('span');
+      key.className = 'log-future-key';
+      key.textContent = 'Shaded future time can’t be logged.';
+      hint.append(key);
+    }
+    _log_future_tick = setTimeout(_ui_log_mark_future, 60000 - now % 60000);
+  } else {
+    key?.remove();
+  }
+}
+
+function _ui_log_future_at(col, y, now = timestamp()) {
+  return _ui_log_time(+col.dataset.from, _ui_log_mins_at(col, y)) >= now;
+}
+
+function _ui_log_explain_future(x, y) {
+  _log_future_notice?.remove();
+  const notice = document.createElement('span');
+  notice.className = 'log-label log-future-notice';
+  notice.setAttribute('role', 'status');
+  _log_content.append(notice);
+  notice.textContent = LOG_FUTURE_MESSAGE;
+
+  const grid = _log_content.getBoundingClientRect();
+  const viewport = _log_scroller.getBoundingClientRect();
+  const top = y - notice.offsetHeight - 8;
+  notice.style.top = (top >= viewport.top ? top : y + 8) - grid.top + 'px';
+  notice.style.left = Math.max(0, Math.min(x - grid.left - notice.offsetWidth / 2,
+    grid.width - notice.offsetWidth)) + 'px';
+  _log_future_notice = notice;
+  setTimeout(() => notice.remove(), 2500);
+}
+
 function _ui_log_pointerdown(e) {
   _log_click_block = false;
   if (_log_drag || !e.isPrimary || e.button > 0 || e.target.closest('.log-del'))
@@ -55,6 +117,11 @@ function _ui_log_longpress() {
   if (d.el) {
     _ui_log_edit_enter(d.el);
   } else {
+    if (_ui_log_future_at(d.col, d.y0)) {
+      _ui_log_explain_future(d.x0, d.y0);
+      _ui_log_drag_end(false);
+      return;
+    }
     // a 30-minute period at the finger, which the same touch can then stretch
     const day0 = +d.col.dataset.from;
     const end = Math.min(timestamp(), _ui_log_next_day(day0));
@@ -106,10 +173,17 @@ function _ui_log_pointerup(e) {
     return;
 
   const tap = !d.moved && (!d.touch || d.timer);
-  _ui_log_drag_end(false);
-  _log_click_block = !tap || d.busy;
-  if (tap)
+  _ui_log_drag_end(!!d.futureDrop);
+  if (d.futureDrop) {
+    _log_click_block = true;
     return;
+  }
+  _log_click_block = !tap || d.busy;
+  if (tap) {
+    if (!d.el && _ui_log_future_at(d.col, d.y0))
+      _ui_log_explain_future(d.x0, d.y0);
+    return;
+  }
 
   if (!d.moved || !d.mode || !d.info) {
     // a long-press on empty space ends here when the finger did not move
@@ -135,9 +209,18 @@ function _ui_log_drag_begin(d) {
     d.mode = null;
   if (d.mode == 'create' && !d.anchor) {
     const day0 = +d.col.dataset.from;
-    d.anchor = _ui_log_time(day0, _ui_log_snap(_ui_log_mins_at(d.col, d.y0), d.alt ? 0 : _ui_log_step()));
-    if (d.anchor >= Math.min(timestamp(), _ui_log_next_day(day0)))
+    const now = timestamp();
+    if (_ui_log_future_at(d.col, d.y0, now)) {
+      _ui_log_explain_future(d.x0, d.y0);
       d.mode = null;
+      return;
+    }
+    const mins = _ui_log_mins_at(d.col, d.y0);
+    const step = d.alt ? 0 : _ui_log_step();
+    d.anchor = _ui_log_time(day0, _ui_log_snap(mins, step));
+    // Near now or midnight, rounding up can skip an otherwise valid start.
+    if (step && d.anchor >= Math.min(now, _ui_log_next_day(day0)))
+      d.anchor = _ui_log_time(day0, Math.floor(mins / step) * step);
   }
   if (!d.mode)
     return;
@@ -196,9 +279,16 @@ function _ui_log_drag_update() {
     t = f + len;
   }
   // nothing fits here, and so the block stays at its last valid position
-  if (lo > hi)
+  if (lo > hi) {
+    if (day0 >= end && !d.futureDrop) {
+      _ui_log_explain_future(d.x, d.y);
+      d.futureDrop = true;
+    }
     return;
+  }
 
+  d.futureDrop = false;
+  d.endsNow = t == end && _ui_log_future_at(col, d.y) && d.mode != 's';
   d.f = f;
   d.t = t;
   d.tcol = col;
@@ -293,7 +383,7 @@ function _ui_log_label_show(d) {
 
   _log_label = _log_label || $('<div class="log-label"></div>');
   _log_label
-    .text(_ui_log_fmt_range(d.f, d.t))
+    .text(_ui_log_fmt_range(d.f, d.t) + (d.endsNow ? ' · Up to now' : ''))
     .css({
       top: below ? bot + 4 : Math.max(0, top - 19),
       left: right ? 'auto' : 0,

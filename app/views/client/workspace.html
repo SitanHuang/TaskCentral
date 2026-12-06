@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>TaskCentral</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#8F7034">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#8F7034">
+
+    <link href="libs/external/normalize.css" rel="stylesheet">
+
+    <link href="libs/external/tiny-mde.min.css?releaseDate=20260727" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/icon?family=Roboto:200,300,400,600,700,900" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/assets/android-chrome-192x192.png" sizes="192x192">
+
+    <style>
+      :root {
+        --app-primary-color: #8F7034;
+      }
+    </style>
+
+    <!-- the only essential css not to lazy load -->
+    <link rel="stylesheet" href="libs/ui/splash.css" />
+
+    <script>
+      window.onerror = function(message, source, lineno, colno, error) {
+        const errorMessage = [
+          "Oops! A hiccup occurred.",
+          `Message: ${message}`,
+          `Source: ${source}`,
+          `Line: ${lineno}`,
+          `Column: ${colno}`,
+          `Error object: ${JSON.stringify(error, undefined, 2)}`
+        ].join('\n');
+
+        alert(errorMessage);
+      };
+
+
+    </script>
+
+    <link rel="stylesheet" href="interface/chooser.css?v=20261206-choice1">
+  </head>
+  <body data-interface="workspace">
+    <div id="splash">
+      <h1>T</h1>
+      <span id="splash-status"></span>
+    </div>
+
+    <dialog id="view-picker" aria-label="Find a task">
+      <div class="picker-search">
+        <i class="codicon codicon-search" aria-hidden="true"></i>
+        <input type="text" role="combobox" aria-expanded="true" aria-controls="picker-results" aria-autocomplete="list" aria-label="Find a task" placeholder="Find by task or project…" autocomplete="off" autofocus>
+        <button type="button" class="icon-button" aria-label="Close picker"><i class="codicon codicon-close" aria-hidden="true"></i></button>
+      </div>
+      <div class="picker-results" id="picker-results" role="listbox" aria-label="Tasks"></div>
+    </dialog>
+
+    <div class="workspace-frame">
+      <nav class="app-nav" aria-label="Main navigation">
+        <strong class="app-name">TaskCentral</strong>
+        <a href="./" data-menu="home"><i class="codicon codicon-home" aria-hidden="true"></i><span>Home</span></a>
+        <a href="#log" data-menu="log"><i class="codicon codicon-history" aria-hidden="true"></i><span>Log</span></a>
+        <a href="#plan" data-menu="plan"><i class="codicon codicon-project" aria-hidden="true"></i><span>Plan</span></a>
+        <a href="#treemap" data-menu="treemap"><i class="codicon codicon-symbol-structure" aria-hidden="true"></i><span>Treemap</span></a>
+        <button type="button" id="more-views" popovertarget="more-menu" aria-expanded="false"><i class="codicon codicon-list-selection" aria-hidden="true"></i><span>Views</span></button>
+      </nav>
+      <aside class="explorer" id="primary-sidebar" aria-label="View options">
+        <div class="explorer-title"><strong id="explorer-title">Home options</strong>
+          <button type="button" class="chrome-button" id="close-options" aria-label="Close view options"><i class="codicon codicon-close" aria-hidden="true"></i></button>
+        </div>
+        <div class="explorer-body">
+          <details class="explorer-section" data-context="home" open><summary>Projects</summary>
+            <div id="project-tree"></div>
+          </details>
+          <section class="explorer-section" data-context="plan" aria-label="Areas">
+            <h2>Areas</h2>
+            <div id="explorer-areas"></div>
+          </section>
+          <section class="explorer-section" data-context="settings" aria-label="Categories">
+            <h2>Categories</h2>
+            <nav class="settings-nav" aria-label="Settings categories"></nav>
+          </section>
+          <section class="explorer-section" data-context="cookbook" aria-label="Contents">
+            <h2>Contents</h2>
+            <div id="cookbook-outline"></div>
+          </section>
+          <section class="explorer-section" data-context="trackers" aria-label="Trackers">
+            <h2>Trackers</h2>
+            <div id="explorer-trackers"></div>
+          </section>
+          <details class="explorer-section" data-context="home log gantt metrics forecast treemap" open><summary>Saved filters</summary>
+            <div class="filters-holder"></div>
+          </details>
+          <section class="explorer-section" data-context="home" aria-label="Filters">
+            <button type="button" class="tree-row" onclick="ui_home_mode_select_trigger('ready', HOME_READY_QUERY)"><i class="codicon codicon-discard" aria-hidden="true"></i>Reset filters</button>
+            <button type="button" class="tree-row" onclick="ui_filter_open(HOME_QUERY, ui_home_filter_callback)"><i class="codicon codicon-filter" aria-hidden="true"></i>Edit filter…</button>
+          </section>
+          <section class="explorer-section" data-context="log" aria-label="Filters">
+            <button type="button" class="tree-row" onclick="LOG_QUERY = JSON.parse(JSON.stringify(LOG_DEFAULT_QUERY));ui_log_render()"><i class="codicon codicon-discard" aria-hidden="true"></i>Reset filters</button>
+            <button type="button" class="tree-row" onclick="ui_filter_open(LOG_QUERY, ui_log_render)"><i class="codicon codicon-filter" aria-hidden="true"></i>Edit filter…</button>
+          </section>
+          <section class="explorer-section" data-context="gantt" aria-label="Timeline">
+            <button type="button" class="tree-row" onclick="GANTT_QUERY = JSON.parse(JSON.stringify(GANTT_DEFAULT_QUERY));ui_gantt_render()"><i class="codicon codicon-discard" aria-hidden="true"></i>Reset filters</button>
+            <button type="button" class="tree-row" onclick="ui_gantt_scroll_to_today()"><i class="codicon codicon-calendar" aria-hidden="true"></i>Today</button>
+            <button type="button" class="tree-row show-dependencies" onclick="ui_gantt_show_dependencies()"><i class="codicon codicon-type-hierarchy" aria-hidden="true"></i>Show dependencies</button>
+            <button type="button" class="tree-row hide-dependencies" style="display:none" onclick="ui_gantt_hide_dependencies()"><i class="codicon codicon-type-hierarchy" aria-hidden="true"></i>Hide dependencies</button>
+            <button type="button" class="tree-row" onclick="ui_filter_open(GANTT_QUERY, ui_gantt_render)"><i class="codicon codicon-filter" aria-hidden="true"></i>Edit filter…</button>
+          </section>
+          <section class="explorer-section" data-context="trackers" aria-label="Actions">
+            <button type="button" class="tree-row" onclick="_ui_trackers_add()"><i class="codicon codicon-add" aria-hidden="true"></i>Add tracker…</button>
+          </section>
+          <section class="explorer-section" data-context="metrics" aria-label="Period and filters">
+            <h2>Period and filters</h2>
+            <button type="button" class="tree-row" onclick="METRICS_QUERY = JSON.parse(JSON.stringify(METRICS_TODAY_QUERY));$('#metrics-graph-interval').val('[0, 0, 1]');ui_metrics_render()"><i class="codicon codicon-calendar" aria-hidden="true"></i>Day</button>
+            <button type="button" class="tree-row" onclick="METRICS_QUERY = JSON.parse(JSON.stringify(METRICS_WEEK_QUERY));$('#metrics-graph-interval').val('[0, 0, 1]');ui_metrics_render()"><i class="codicon codicon-calendar" aria-hidden="true"></i>Week</button>
+            <button type="button" class="tree-row" onclick="METRICS_QUERY = JSON.parse(JSON.stringify(METRICS_MONTH_QUERY));$('#metrics-graph-interval').val('[0, 0, 7]');ui_metrics_render()"><i class="codicon codicon-calendar" aria-hidden="true"></i>Month</button>
+            <button type="button" class="tree-row" onclick="METRICS_QUERY = JSON.parse(JSON.stringify(METRICS_YEAR_QUERY));$('#metrics-graph-interval').val('[0, 1, 0]');ui_metrics_render()"><i class="codicon codicon-calendar" aria-hidden="true"></i>Year</button>
+            <button type="button" class="tree-row" onclick="ui_filter_open(METRICS_QUERY, ui_metrics_render)"><i class="codicon codicon-filter" aria-hidden="true"></i>Edit filter…</button>
+          </section>
+          <section class="explorer-section" data-context="forecast" aria-label="Filters">
+            <button type="button" class="tree-row" onclick="FORECAST_QUERY = JSON.parse(JSON.stringify(FORECAST_DEFAULT_QUERY));ui_forecast_render()"><i class="codicon codicon-discard" aria-hidden="true"></i>Reset filters</button>
+            <button type="button" class="tree-row" onclick="ui_filter_open(FORECAST_QUERY, ui_forecast_render)"><i class="codicon codicon-filter" aria-hidden="true"></i>Edit filter…</button>
+          </section>
+        </div>
+      </aside>
+      <nav id="more-menu" aria-label="Other views and tools">
+        <a href="#trackers" data-menu="trackers"><i class="codicon codicon-pie-chart" aria-hidden="true"></i><span>Tracker budgets</span></a>
+        <a href="#gantt" data-menu="gantt"><i class="codicon codicon-list-tree" aria-hidden="true"></i><span>Gantt</span></a>
+        <a href="#metrics" data-menu="metrics"><i class="codicon codicon-graph" aria-hidden="true"></i><span>Metrics</span></a>
+        <a href="#forecast" data-menu="forecast"><i class="codicon codicon-graph-line" aria-hidden="true"></i><span>Forecast</span></a>
+        <a href="#cookbook" data-menu="cookbook"><i class="codicon codicon-book" aria-hidden="true"></i><span>Cookbook</span></a>
+        <a href="#import" data-menu="import"><i class="codicon codicon-cloud-upload" aria-hidden="true"></i><span>Import</span></a>
+        <a href="#settings" data-menu="settings"><i class="codicon codicon-gear" aria-hidden="true"></i><span>Settings</span></a>
+        <button type="button" data-find-task aria-haspopup="dialog" aria-keyshortcuts="Control+p Meta+p"><i class="codicon codicon-search" aria-hidden="true"></i>Find task…</button>
+      </nav>
+      <button type="button" class="drawer-backdrop" aria-label="Close view options"></button>
+      <main class="editor-group">
+        <header class="editor-path">
+          <h1 id="view-title">Home</h1>
+          <select id="home-mode-button" aria-label="Task view"></select>
+          <span id="editor-project" hidden><i class="codicon codicon-chevron-right" aria-hidden="true"></i><span></span>
+            <button type="button" class="chrome-button" title="Clear project filter"><i class="codicon codicon-close" aria-hidden="true"></i></button>
+          </span>
+          <div class="view-actions">
+            <button type="button" id="home-find-task" class="chrome-button" data-find-task aria-label="Find task" title="Find task (Ctrl+P)"><i class="codicon codicon-search" aria-hidden="true"></i></button>
+            <button type="button" id="sidebar-toggle" aria-controls="primary-sidebar" aria-expanded="false"><i class="codicon codicon-settings" aria-hidden="true"></i><span>Filters</span></button>
+          </div>
+        </header>
+        <div class="content-container">
+      <div class="home">
+        <div class="task-container" id="home-list">
+                    <form id="add-form" autocomplete="off" onsubmit="ui_home_add_trigger(); return false;">
+            <div class="input-row">
+              <button type="submit" class="icon-button" aria-label="Add task" title="Add task (Enter)"><i class="codicon codicon-add" aria-hidden="true"></i></button>
+              <div class="input-wrapper">
+                <input type="text" name="name" aria-label="Add task" placeholder="Add task…" autocomplete="off">
+              </div>
+
+              <button type="button" id="capture-selected-project" title="Clear project" hidden></button>
+              <div class="tags"></div>
+
+              <div class="datepicker">
+                <i class="fa fa-calendar-alt"></i>
+                <input type="date" name="due" onchange="ui_home_add_date_changed(this);ui_home_focus_input();">
+              </div>
+              <div class="date-due" style="display: none;" onclick="ui_home_remove_due_date();ui_home_focus_input();">
+                Tomorrow
+              </div>
+            </div>
+            <input type="hidden" id="capture-project-value" name="project" onchange="ui_home_add_project_changed(this)">
+            <div class="capture-result" hidden>
+              <span role="status"></span><button type="button">Open task</button>
+            </div>
+            <div class="detail-row" id="add-task-options">
+              <sub-title>
+                Project
+                <button type="button" class="icon-button edit-projects-btn" id="edit-capture-projects" title="Edit projects" aria-label="Edit projects" aria-pressed="false" onclick="ui_home_toggle_project_edit(this)"><i class="codicon codicon-edit" aria-hidden="true"></i></button>
+                <button type="button" class="icon-button edit-projects-btn" title="Project rules" aria-label="Project rules" onclick="ui_project_rules_raise_modal()"><i class="codicon codicon-settings" aria-hidden="true"></i></button>
+              </sub-title>
+              <div class="projects">
+                <div class="pure-form project-search-form">
+                  <input type="text" aria-label="Filter projects" placeholder="Filter projects…" autocomplete="off">
+                  <button type="button" class="pure-button" onclick="_ui_home_project_raise_modal('ui_home_add_project_callback(_home_proj_form);')">New project</button>
+                  <button type="button" id="capture-hidden-projects" class="pure-button" aria-pressed="false" hidden>Show hidden</button>
+                </div>
+                <div class="capture-project-choices" role="group" aria-label="Project choices"></div>
+              </div>
+              <sub-title>Priority</sub-title>
+              <div class="progress-num-input" name="priority">
+                <input aria-label="Priority" type="range" min="0" max="100" step="1" name="priority">
+                <button type="button" class="pure-button" aria-label="Enter priority value">
+                  <i class="far fa-keyboard"></i>
+                </button>
+              </div>
+              <sub-title>Weight</sub-title>
+              <div class="progress-num-input" name="weight">
+                <input aria-label="Weight" type="range" min="0" max="100" step="1" name="weight">
+                <button type="button" class="pure-button" aria-label="Enter weight value">
+                  <i class="far fa-keyboard"></i>
+                </button>
+              </div>
+              <div class="pure-form pure-form-stacked">
+                <fieldset>
+                  <div class="pure-g">
+                    <div class="pure-u-1 pure-u-md-1-2">
+                      <sub-title for="add-form-earliest">Earliest</sub-title>
+                      <input type="date" id="add-form-earliest" class="pure-u-23-24" />
+                    </div>
+                    <div class="pure-u-1 pure-u-md-1-2">
+                      <sub-title for="add-form-until">Until</sub-title>
+                      <input type="date" id="add-form-until" class="pure-u-23-24" />
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+              <sub-title data-tooltip="Recurring tasks are accomplished through recurrence of recurring task instances from a recurring task template. By creating this template and specifying a recurrence interval, new instances will be cloned based on this template. The Earliest, Due, and Until dates will be moved one recurring interval from the previous instance. The Recurrence Limit denotes how many future instances must be maintained at any given time. Note that you never interact with a recurring task template, and can only find it in the Recur view mode or by adjusting the filter. ">Recurrence</sub-title>
+              <label for="add-form-stream" class="pure-checkbox recur">
+                <input type="checkbox" id="add-form-stream">
+                This task is a stream for tracking time.
+              </label>
+              <label for="add-form-recurrence" class="pure-checkbox recur">
+                <input type="checkbox" id="add-form-recurrence" onchange="$('.recur-form').toggle(this.checked)">
+                This task is a recurring template.
+              </label>
+              <div class="pure-form recur-form pure-form-stacked" style="display: none">
+                <fieldset>
+                  <legend>Every:</legend>
+                  <div class="pure-g recur-intervals">
+                    <!-- we want to allow floating points here -->
+                    <div class="pure-u-1 pure-u-md-1-3">
+                      <label for="add-form-recur-months">Months</label>
+                      <input type="number" id="add-form-recur-months" class="pure-u-23-24"
+                        min="0" max="1024" required step=".0001" value="0"/>
+                    </div>
+                    <div class="pure-u-1 pure-u-md-1-3">
+                      <label for="add-form-recur-weeks">Weeks</label>
+                      <input type="number" id="add-form-recur-weeks" class="pure-u-23-24"
+                        min="0" max="1024" required step=".0001" value="0"/>
+                    </div>
+                    <div class="pure-u-1 pure-u-md-1-3">
+                      <label for="add-form-recur-days">Days</label>
+                      <input type="number" id="add-form-recur-days" class="pure-u-23-24"
+                        min="0" max="1024" required step=".0001" value="0"/>
+                    </div>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend> </legend>
+                  <div class="pure-g recur-intervals">
+                    <div class="pure-u-1 pure-u-md-1-2">
+                      <label for="add-form-recur-limit" data-tooltip="Maximum number of recurring task instances to be maintained at any given time.">Recurrence Limit</label>
+                      <input type="number" id="add-form-recur-limit" class="pure-u-23-24"
+                        value="3" min="0" max="1024" step="0" required />
+                    </div>
+                    <div class="pure-u-1">
+                      <span class="pure-form-message-inline proMode-hide">
+                        Set this to zero if you don't want the system to
+                        immediately start creating instances.
+                      </span>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+              <!-- TODO: stub -->
+              <!-- <sub-title>TAGS</sub-title> -->
+            </div>
+          </form>
+          <div class="now-bar" style="display: none;"></div>
+          <div class="task-list">
+
+          </div>
+          <div class="stream-list" style="display: none;"></div>
+        </div>
+        <div id="home-divider" role="separator" aria-label="Task list width" aria-orientation="vertical"
+          aria-controls="home-list" aria-valuemin="35" aria-valuemax="65" aria-valuenow="55"
+          tabindex="0" title="Resize task list · Arrow keys to adjust · Double-click to reset"></div>
+        <div class="task-detail">
+          <div class="home-plan"></div>
+          <form onsubmit="return false;" oncontextmenu="return false;">
+            <header>
+              <strong>Task details</strong>
+              <button type="button" class="pure-button snooze recur-hide" onclick="ui_detail_snooze_tomorrow()" title="Snooze until tomorrow">
+                <i class="fa fa-clock" aria-hidden="true"></i> Tomorrow
+              </button>
+              <label class="pure-button snooze datepicker recur-hide">
+                Snooze…
+                <input type="datetime-local" id="snooze-datetime" aria-label="Snooze until">
+              </label>
+              <button type="button" class="pure-button unsnooze recur-hide" onclick="ui_detail_unsnooze()">Unsnooze</button>
+              <button type="button" class="icon-button close-detail" onclick="ui_detail_close()" aria-label="Close task details" title="Close task details (Esc)">
+                <i class="codicon codicon-close" aria-hidden="true"></i>
+              </button>
+            </header>
+            <form-body class="pure-form pure-form-aligned">
+              <div class="pure-control-group">
+                <label>Name</label>
+                <input type="text" name="name">
+              </div>
+              <div class="pure-control-group">
+                <label for="detail-project">Project</label>
+                <input type="hidden" id="detail-project-value" name="project" onchange="ui_home_detail_project_changed(this)">
+                <div class="detail-project-actions">
+                  <button type="button" id="detail-project" class="project-picker-trigger" data-project-picker="detail-project-value" data-filter-hidden aria-label="Task project" aria-haspopup="dialog" aria-expanded="false"></button>
+                  <button type="button" class="pure-button" onclick="_ui_home_project_raise_modal('ui_home_details_project_callback(_home_proj_form);return false;')">New project</button>
+                </div>
+              </div>
+              <div class="pure-control-group">
+                <label>Notes</label>
+                <div class="notes-editor">
+                  <div class="markdown-editor" style="display: none;">
+                    <div class="markdown-toolbar"></div>
+                    <div class="markdown-input"></div>
+                  </div>
+                  <span name="notes" class="textarea" contenteditable
+                    style="resize: none;"
+                    onpaste="onPasteFormatRemovalHandler(this, event)"></span>
+                </div>
+              </div>
+              <details class="detail-section" open>
+                <summary>Planning and dates</summary>
+                <div class="pure-control-group split plan-override">
+                  <label data-tooltip="Areas group projects for planning. A task belongs to the area of its project unless another area is chosen here.">Area</label>
+                  <select name="area"></select>
+                </div>
+                <div class="pure-control-group split plan-override">
+                  <label data-tooltip="Kinds label the time spent on a task, such as deep work or overhead. A task takes the kind of its area unless another kind is chosen here.">Kind</label>
+                  <select name="kind"></select>
+                </div>
+                <div class="pure-control-group">
+                  <label data-tooltip="Priority is the relative importance of the task - ie. the penalty for missing the deadline.">
+                    Priority
+                  </label>
+                  <div class="progress-num-input" name="priority">
+                    <input aria-label="Priority" type="range" min="0" max="100" step="1" name="priority">
+                    <button type="button" class="pure-button" aria-label="Enter priority value">
+                      <i class="far fa-keyboard"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="pure-control-group">
+                  <label data-tooltip="Weight is the relative volume of work expected on the task.">
+                    Weight
+                  </label>
+                  <div class="progress-num-input" name="weight">
+                    <input aria-label="Weight" type="range" min="0" max="100" step="1" name="weight">
+                    <button type="button" class="pure-button" aria-label="Enter weight value">
+                      <i class="far fa-keyboard"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="pure-control-group" style="margin-bottom: 0;">
+                  <label data-tooltip="Update this slider to tell the system how much work is left at the current instant. Use the 'Set Maximum Steps' feature to adjust the total number of steps for your progress. When a task is marked as 'Complete', the progress at the instant of completion is assumed to be 100%.">
+                    Progress
+                  </label>
+                  <div class="progress-num-input" name="progress">
+                    <input aria-label="Progress" type="range" min="0" max="100" step="1" name="progress">
+                    <button type="button" class="pure-button" aria-label="Enter progress value">
+                      <i class="far fa-keyboard"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="pure-control-group">
+                  <a class="pure-form-message-inline right" href=""
+                    onclick="$('.task-detail .change-step-size').slideToggle(200, 'swing'); return false;">
+                    Set Maximum Steps
+                  </a>
+                </div>
+                <div class="pure-control-group progress-value-indicator">
+                  <label></label>
+                  <input type="text" disabled readonly name="progress-value-indicator">
+                </div>
+                <div class="pure-control-group change-step-size">
+                  <label></label>
+                  <input type="number" min="1" step="1" name="steps" max="100"
+                    oninput="validity.valid||(value='');"/>
+                </div>
+                <div class="pure-control-group">
+                  <label data-tooltip="Latest possible due date without penalty.">
+                    Due
+                  </label>
+                  <input type="date" name="due">
+                </div>
+                <div class="pure-control-group">
+                  <label data-tooltip="Theoretically earliest possible date that a task may be started. If left empty, this value is internally assumed to be the task creation time. If task has dependencies, earliest date cannot be manually changed.">
+                    Earliest
+                  </label>
+                  <input type="date" name="earliest">
+                </div>
+                <div class="pure-control-group">
+                  <label data-tooltip="Date after which the task is no longer relevant. Use this rather than due date if a task is not expected to be completed before the until date (eg., an exam preparation).">
+                    Until
+                  </label>
+                  <input type="date" name="until">
+                </div>
+              </details>
+              <details class="detail-section">
+                <summary>Task options and dependencies</summary>
+                <div class="pure-control-group">
+                  <label data-tooltip="Sometimes, tasks made explicitly for time-tracking purposes (e.g., lecture time) are not applicable to the usual work / break cycle. Enabling this will prevent the break timer from automatically stopping the task.">Pomodoro</label>
+                  <label for="home-details-no-break-checkbox" class="pure-checkbox"
+                    style="text-align: left;">
+                    <input type="checkbox" name="no-break" id="home-details-no-break-checkbox"> Disallow interruption by break timer
+                  </label>
+                </div>
+                <div class="pure-control-group split">
+                  <label data-tooltip="Hidden tasks can only be viewed through the Hidden view or by changing the Filter.">Visibility</label>
+                  <label for="home-details-hidden-checkbox" class="pure-checkbox"
+                    style="text-align: left;">
+                    <input type="checkbox" name="hidden" id="home-details-hidden-checkbox"> Hidden
+                  </label>
+                </div>
+                <div class="pure-control-group split">
+                  <label data-tooltip="Unconditionally adds +5000 importance.">Pinning</label>
+                  <label for="home-details-pinned-checkbox" class="pure-checkbox"
+                    style="text-align: left;">
+                    <input type="checkbox" name="pinned" id="home-details-pinned-checkbox"> Pinned
+                  </label>
+                </div>
+                <div class="pure-control-group split">
+                  <label data-tooltip="Streams are ongoing tasks used for tracking time, such as lectures or chores, and are kept out of the Gone quiet list in the Plan tab.">Stream</label>
+                  <label for="home-details-stream-checkbox" class="pure-checkbox"
+                    style="text-align: left;">
+                    <input type="checkbox" name="stream" id="home-details-stream-checkbox"> Ongoing
+                  </label>
+                </div>
+                <div class="pure-control-group dependsOn-autocomplete-con recur-hide">
+                  <label for="dependsOnAutoComplete" data-tooltip="This task becomes available after its dependencies are completed.">Requires</label>
+                  <div class="dependency-search">
+                    <input type="text" name="dependsOn" id="dependsOnAutoComplete" placeholder="Find a task or project…"
+                      autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dependency-results" aria-expanded="false">
+                    <div id="dependency-results" class="suggest-list" popover="manual" role="listbox" aria-label="Matching tasks"></div>
+                  </div>
+                </div>
+                <div class="pure-control-group dependsOn-list-con recur-hide">
+                  <label></label>
+                  <div class="dependsOn-list"></div>
+                </div>
+                <div class="pure-control-group dependedBy-list-con recur-hide">
+                  <label
+                  data-tooltip="When a task is depended by others, the system auto-sets the Earliest date of the dependents such that they only become available when all dependencies have been completed.">Blocks</label>
+                  <div class="dependedBy-list"></div>
+                </div>
+              </details>
+              <h3 class="detail-section-heading">Activity</h3>
+              <div class="pure-control-group recur-hide">
+                <label>Time</label>
+                <div>
+                  <div style="display: flex">
+                    <input type="text" readonly name="total" style="flex-grow: 1">
+                    <input class="pure-button" name="recalc" type="button" value="Recalc"
+                      style="margin-left: 0.5em;">
+                  </div>
+                </div>
+              </div>
+              <div class="pure-control-group">
+                <label data-tooltip="Shows the current Status type of the task as well as the calculated Importance value, which is used to sort tasks in the Ready view.">Status</label>
+                <input type="text" readonly name="status">
+              </div>
+              <div class="pure-control-group">
+                <label>Created</label>
+                <input type="text" readonly name="created">
+              </div>
+              <div class="pure-control-group recur-show">
+                <label data-tooltip="Maximum number of recurring task instances to be maintained at any given time.">Limit</label>
+                <input type="number" name="recur-limit" value="3" min="0"
+                  max="1024" step="0" />
+              </div>
+              <div class="pure-control-group recur-show">
+                <label>Recur Info</label>
+                <textarea readonly name="recur-info" style="height: 7.5em;font-family: var(--mono-family);"></textarea>
+              </div>
+              <div class="pure-control-group recur-hide">
+                <label>Log</label>
+                <textarea readonly name="log" style="height: 7.5em;font-family: var(--mono-family);"></textarea>
+              </div>
+              <div class="pure-control-group recur-hide">
+                <label></label>
+                <div>
+                  <div style="text-align: right;">
+                    <input style="flex-grow: 1;" type="button" value="Cancel" name="edit-log-cancel" class="pure-button">
+                    <input style="flex-grow: 1;" type="button" value="Edit & Recalc timelog" name="edit-log" class="pure-button">
+                  </div>
+                  <pre class="edit-log-errors"></pre>
+                </div>
+              </div>
+              <div class="pure-control-group recur-hide">
+                <div style="width: 100%;text-align: center;">
+                  <div id="task-burndown-chart"></div>
+                  <span class="pure-form-message-inline proMode-hide">
+                    Click on legend items to hide series. Drag to zoom.
+                  </span>
+                  <br>
+                  <label for="burndown-chart-x-axis-use-timespent" class="pure-checkbox" style="width: 100%;text-align: center;">
+                    <input type="checkbox" id="burndown-chart-x-axis-use-timespent">
+                    Use time spent on task for the x-axis.
+                  </label>
+                </div>
+              </div>
+              <div class="pure-control-group">
+                <label></label>
+                <div>
+                  <input type="button" value="Delete Task Permanently"
+                    name="delete" class="pure-button" onclick="ui_detail_delete(_selected_task)">
+                </div>
+              </div>
+              <br>
+            </form-body>
+          </form>
+        </div>
+      </div>
+      <div class="gantt" oncontextmenu="return false;">
+        <gantt-container>
+          <!-- programatically scrolled -->
+          <gantt-header></gantt-header>
+          <gantt-graph></gantt-graph>
+        </gantt-container>
+      </div>
+      <div class="log" data-pane="calendar" oncontextmenu="return false;">
+        <header>
+          <div class="log-pane-switch plan-seg" role="group" aria-label="Log view">
+            <button type="button" class="pure-button active" aria-pressed="true" aria-controls="log-calendar" onclick="_ui_log_show_pane('calendar')">Calendar</button>
+            <button type="button" class="pure-button" aria-pressed="false" aria-controls="log-daily" onclick="_ui_log_show_pane('daily')">Day entries</button>
+          </div>
+                  </header>
+        <grid>
+          <div>
+            <cal class="info-card" id="log-calendar" role="region" aria-label="Calendar">
+              <div class="log-panel-head">
+                <div class="title" aria-live="polite"></div>
+                <button type="button" class="log-icon log-prev" title="Previous period" aria-label="Previous period"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+                <button type="button" class="log-icon log-next" title="Next period" aria-label="Next period"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+              </div>
+              <div class="log-stats">
+                <span><b data-stat="sum"></b> tracked</span>
+                <span><b data-stat="num"></b> <span data-stat="unit"></span></span>
+                <span><b data-stat="avg"></b> avg/session</span>
+              </div>
+              <div class="content days-header"></div>
+              <div class="backdrop-scroll">
+                <div class="content backdrop-container"></div>
+              </div>
+            </cal>
+          </div>
+          <div>
+            <daily class="info-card" id="log-daily" role="region" aria-label="Day entries">
+              <div class="log-panel-head">
+                <div class="title" aria-live="polite"></div>
+                <button type="button" class="log-icon log-prev" title="Previous day" aria-label="Previous day"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+                <button type="button" class="log-icon log-next" title="Next day" aria-label="Next day"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+              </div>
+              <div class="log-stats">
+                <span><b data-stat="sum"></b> tracked</span>
+                <span><b data-stat="num"></b> <span data-stat="unit"></span></span>
+                <span><b data-stat="avg"></b> avg/session</span>
+              </div>
+              <div class="content"></div>
+            </daily>
+          </div>
+        </grid>
+      </div>
+      <div class="plan" oncontextmenu="return false;"></div>
+      <div class="treemap">
+        <header class="treemap-tools">
+          <div class="treemap-scopes" role="group" aria-label="Time range">
+            <button type="button" data-scope="day">Day</button>
+            <button type="button" data-scope="week">Week</button>
+            <button type="button" data-scope="month">Month</button>
+            <button type="button" data-scope="all">All time</button>
+            <button type="button" data-scope="custom" aria-expanded="false" aria-controls="treemap-dates">Custom…</button>
+          </div>
+          <button type="button" class="treemap-filter"><i class="codicon codicon-filter" aria-hidden="true"></i><span>Filter…</span></button>
+          <button type="button" class="treemap-clear" hidden>Clear filter</button>
+        </header>
+        <form id="treemap-dates" hidden>
+          <label>From <input type="date" name="from" required></label>
+          <label>Through <input type="date" name="through" required></label>
+          <button type="submit">Apply range</button>
+        </form>
+        <div class="treemap-period">
+          <strong class="treemap-range"></strong>
+          <div class="treemap-steps" role="group" aria-label="Change period">
+            <button type="button" data-step="-1" aria-label="Previous period" title="Previous period"><i class="codicon codicon-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" data-step="1" aria-label="Next period" title="Next period"><i class="codicon codicon-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" data-step="0">Current</button>
+          </div>
+        </div>
+        <nav class="treemap-path" aria-label="Project path"></nav>
+        <div class="treemap-summary"><h2 tabindex="-1"></h2><span></span></div>
+        <div class="treemap-content">
+          <div class="treemap-chart" aria-hidden="true"></div>
+          <div class="treemap-breakdown" role="group" aria-label="Project and task breakdown"></div>
+        </div>
+        <p class="treemap-empty" hidden>No matching time entries in this period.</p>
+      </div>
+      <div class="trackers" oncontextmenu="return false;">
+        <div class="pure-g">
+          <div class="trackers-summary pure-u-1">
+            <div class="info-card">
+              <div class="info-action">
+                <div class="title">Summary</div>
+                <button type="button" class="chrome-button tracker-open-treemap" onclick="ui_menu_select('treemap')">
+                  <i class="codicon codicon-symbol-structure" aria-hidden="true"></i> Treemap
+                </button>
+              </div>
+              <div class="content">
+                <table class="pure-table pure-table-horizontal">
+                  <thead>
+                    <tr>
+                      <th>Tracker</th>
+                      <th>Type</th>
+                      <th>Used</th>
+                      <th>Remain</th>
+                      <th>Rate</th>
+                      <th>Rec</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>std dev asdf asdf </td>
+                      <td>LIMIT</td>
+                      <td>123 min</td>
+                      <td>321.31 min</td>
+                      <td>32.1 hr/day</td>
+                      <td>32.1 hr/day</td>
+                    </tr>
+                    <tr>
+                      <td>std budget</td>
+                      <td>GOAL</td>
+                      <td>123 min</td>
+                      <td>321.31 min</td>
+                      <td>32.1 hr/day</td>
+                      <td>32.1 hr/day</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="trackers-list pure-u-1"></div>
+        </div>
+        <tracker class="info-card pure-form template">
+          <div class="info-action">
+            <i class="fa fa-chevron-up" title="Move up in order. Hold SHIFT to move to top."></i>
+            <i class="fa fa-chevron-down" title="Move down in order. Hold SHIFT to move to bottom."></i>
+            <div class="title">
+              <input type="text" name="name" placeholder="Enter Tracker Name..." autocomplete="off">
+            </div>
+            <i class="fa fa-trash"></i>
+          </div>
+          <div class="content">
+            <div class="pure-g">
+              <div class="pure-u-1 pure-u-lg-1-3 pure-u-xl-1-4 form-controls">
+                <div class="pure-g">
+                  <div class="pure-u-1 label-con">
+                    <label name="project">Projects</label>
+                  </div>
+                  <div class="pure-u-1 input-con">
+                    <input type="text" name="project" placeholder="Glob pattern..."
+                      style="font-family: var(--mono-family);">
+                  </div>
+                  <div class="pure-u-1 label-con">
+                    <label name="from">From</label>
+                  </div>
+                  <div class="pure-u-1 input-con">
+                    <input type="text" name="from" placeholder="Smart date...">
+                  </div>
+                  <div class="pure-u-1 label-con">
+                    <label name="to">To</label>
+                  </div>
+                  <div class="pure-u-1 input-con">
+                    <input type="text" name="to" placeholder="Smart date...">
+                  </div>
+                  <div class="pure-u-1 label-con">
+                    <label name="duration">Budget</label>
+                  </div>
+                  <div class="pure-u-1 input-con">
+                    <input type="text" name="duration" placeholder="Smart duration...">
+                  </div>
+                  <div class="pure-u-1 label-con">
+                    <label>Type</label>
+                  </div>
+                  <div class="pure-u-1 input-con">
+                    <select name="type">
+                      <option value="limit" selected>Limit</option>
+                      <option value="goal">Goal</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="pure-u-1 pure-u-lg-1-3 pure-u-xl-1-2 chart-con">
+                <div class="budget-chart"></div>
+              </div>
+              <div class="pure-u-1 pure-u-lg-1-3 pure-u-xl-1-4 chart-con">
+                <div class="rate-chart"></div>
+              </div>
+            </div>
+          </div>
+        </tracker>
+      </div>
+      <div class="metrics" oncontextmenu="return false;">
+        <div>
+          <cal class="info-card">
+            <div class="info-action">
+              <i class="fa fa-chevron-left"></i>
+              <div class="title"></div>
+              <i class="fa fa-chevron-right"></i>
+            </div>
+            <div class="profile-con pure-g">
+              <div class="pure-u-1-1 pure-u-lg-1-3">
+                <div class="profile">
+                  <profile-pic></profile-pic>
+                  <h2></h2>
+                  <br>
+                  <h3>Period Rating: <span class="rating"></span></h3>
+                  <h3>
+                    <span class="help-tooltip" onclick="MicroModal.show('modal-metrics-comp-faq')">
+                      Skill Group
+                    </span> :
+                    <span class="skill"></span>
+                    <button class="pure-button recalibrate" onclick="_ui_metrics_comp_recalibrate()">
+                      Recalibrate
+                    </button>
+                  </h3>
+                </div>
+              </div>
+              <div class="pure-u-1-1 pure-u-lg-1-3 stat-list"></div>
+              <div class="pure-u-1-1 pure-u-lg-1-3"></div>
+            </div>
+            <div class="graph-actions pure-form">
+              <label for="metrics-select-series"><strong>Data Series:</strong></label>
+              <select id="metrics-select-series"></select>
+              <label for="metrics-graph-interval"><strong>Graph Interval:</strong></label>
+              <input id="metrics-graph-interval" style="display: inline;" value="[0, 0, 1]">
+              <span>[Y, M, D]</span>
+            </div>
+            <div class="graph-container" id="metrics-graph-container"></div>
+            <div class="content pure-g stats"></div>
+          </cal>
+        </div>
+      </div>
+      <div class="forecast" oncontextmenu="return false;">
+        <div class="forecast-container">
+
+        </div>
+      </div>
+      <div class="settings" oncontextmenu="return false;">
+        <div class="settings-layout">
+
+          <div class="settings-pages">
+            <section id="settings-appearance">
+              <h2>Appearance</h2>
+              <div id="interface-setting"></div>
+              <form class="pure-form pure-form-aligned user-form">
+                  <div class="pure-control-group">
+                    <label for="settings-app-primary-color">Primary color</label>
+                    <input type="color" readonly id="settings-app-primary-color" name="app-primary-color"/>
+                    <span class="pure-form-message-inline proMode-hide">Synced across all devices.</span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label></label>
+                    <button class="pure-button" type="button" onclick="ui_menu_settings_reset_primaryColor()">
+                      Reset to Default
+                    </button>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="layout-density">Layout density</label>
+                    <select id="layout-density">
+                      <option value="compact">Compact</option>
+                      <option value="comfortable">Comfortable</option>
+                    </select>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="settings-app-theme">Theme</label>
+                    <select id="settings-app-theme" name="app-theme" onchange="_theme_settings_onchange(this);">
+                      <option value="default">Default</option>
+                      <option value="default-dark">Default (Dark)</option>
+                      <option value="solarized">Solarized Light</option>
+                      <option value="solarized-dark">Solarized Dark</option>
+                      <option value="pink">Pink</option>
+                      <option value="pink-dark">Pink (Dark)</option>
+                      <option value="nord">Nord</option>
+                      <option value="nord-dark">Nord (Dark)</option>
+                    </select>
+                  </div>
+                  <div class="pure-control-group">
+                    <label style="vertical-align: top;">Auto Dark Mode</label>
+                    <div class="stacked-checkboxes">
+                      <label for="filter-checkbox-use_sys" class="pure-checkbox">
+                        <input type="checkbox" id="filter-checkbox-use_sys" onchange="_theme_settings_onchange(this);">
+                        Follow system settings
+                      </label>
+                      <label for="filter-checkbox-use_66" class="pure-checkbox">
+                        <input type="checkbox" id="filter-checkbox-use_66" onchange="_theme_settings_onchange(this);">
+                        Follow 6am/6pm schedule
+                      </label>
+                    </div>
+                    <span class="pure-form-message-inline proMode-hide">This device only.</span><br>
+                  </div>
+              </form>
+            </section>
+            <section id="settings-tasks" hidden>
+              <h2>Tasks</h2>
+              <form class="pure-form pure-form-aligned user-form">
+                  <div class="pure-control-group">
+                    <label for="settings-app-projects-sort" style="vertical-align:
+                    top;">Projects</label>
+                    <select id="settings-app-projects-sort" name="app-projects-sort" onchange=";">
+                      <option value="time">Sort by last used date</option>
+                      <option value="alpha">Sort alphabetically</option>
+                    </select>
+                    <span class="pure-form-message-inline proMode-hide">Synced across all devices.</span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="app-pro-mode" style="vertical-align: top;">Pro mode</label>
+                    <div class="stacked-checkboxes">
+                      <label for="app-pro-mode" class="pure-checkbox">
+                        <input type="checkbox" id="app-pro-mode">
+                        Hide all UI tooltips and hints
+                      </label>
+                    </div>
+                    <span class="pure-form-message-inline proMode-hide">Synced across all devices.</span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="app-confirm-delete" style="vertical-align: top;">Delete</label>
+                    <div class="stacked-checkboxes">
+                      <label for="app-confirm-delete" class="pure-checkbox">
+                        <input type="checkbox" id="app-confirm-delete">
+                        Confirm before deleting a task
+                      </label>
+                    </div>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="app-markdown-editor" style="vertical-align: top;">Markdown</label>
+                    <div class="stacked-checkboxes">
+                      <label for="app-markdown-editor" class="pure-checkbox">
+                        <input type="checkbox" id="app-markdown-editor">
+                        Enable Markdown editor
+                      </label>
+                      <label for="app-markdown-toolbar"
+                        class="pure-checkbox markdown-toolbar-setting">
+                        <input type="checkbox" id="app-markdown-toolbar">
+                        Show Markdown toolbar
+                      </label>
+                    </div>
+                    <span class="pure-form-message-inline proMode-hide">
+                      Synced across all devices.
+                    </span>
+                  </div>
+              </form>
+            </section>
+            <section id="settings-timer" hidden>
+              <h2>Timer</h2>
+              <form class="pure-form pure-form-aligned user-form">
+                  <div class="pure-control-group">
+                    <label for="app-pomotick" style="vertical-align: top;">PomoTick</label>
+                    <div class="stacked-checkboxes">
+                      <label for="app-pomotick" class="pure-checkbox">
+                        <input type="checkbox" id="app-pomotick">
+                        Use PomoTick units.
+                      </label>
+                    </div>
+                    <span class="pure-form-message-inline proMode-hide">
+                      In all UI elements where durations are displayed, use the
+                      Pomodoro timer duration as a unit of measurement.
+                    </span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="app-pomodoro-autostart">Pomodoro Autostart Task</label>
+                    <div class="stacked-checkboxes">
+                      <label for="app-pomodoro-autostart" class="pure-checkbox">
+                        <input type="checkbox" id="app-pomodoro-autostart">
+                        Start the Pomodoro timer when starting a task.
+                      </label>
+                    </div>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="settings-app-pomodoro-time">Pomodoro Time</label>
+                    <input type="number" min="5" max="120" step="1" value="25" id="settings-app-pomodoro-time" name="app-pomodoro-time"/>
+                    <span class="pure-form-message-inline proMode-hide">Set working minutes for the Pomodoro timer.</span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="app-pomodoro-autostart-break">Break Timer</label>
+                    <div class="stacked-checkboxes">
+                      <label for="app-pomodoro-autostart-break" class="pure-checkbox">
+                        <input type="checkbox" id="app-pomodoro-autostart-break">
+                        Start a break timer when the Pomodoro timer is up.
+                      </label>
+                    </div>
+                    <span class="pure-form-message-inline proMode-hide">This will automatically STOP the current task after the Pomodoro timer, and a new button will appear for resuming the previous task.</span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="settings-app-pomodoro-break-time">Break Time</label>
+                    <input type="number" min="5" max="120" step="1" value="5" id="settings-app-pomodoro-break-time" name="app-pomodoro-break-time" />
+                    <span class="pure-form-message-inline proMode-hide">
+                      Set break minutes for the Pomodoro timer. This will only work when the Break Timer is enabled.
+                    </span>
+                  </div>
+              </form>
+            </section>
+            <section id="settings-account" hidden>
+              <h2>Account</h2>
+              <form class="pure-form pure-form-aligned user-form">
+                  <div class="pure-control-group">
+                    <label for="settings-username">Username</label>
+                    <input type="text" readonly id="settings-username" name="username"/>
+                    <span class="pure-form-message-inline proMode-hide">Contact site admin to change login.</span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="settings-new-password">New Password</label>
+                    <input type="text" id="settings-new-password" name="new-password" autocomplete="off"
+                      style="font-family: var(--mono-family)"/>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="aligned-name"></label>
+                    <button class="pure-button" type="button" onclick="ui_menu_passwd()">
+                      Change Password
+                    </button>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="settings-permission">Storage Level</label>
+                    <input type="text" readonly id="settings-permission" name="permission" />
+                    <span class="pure-form-message-inline proMode-hide">Contact site admin to upgrade.</span>
+                  </div>
+                  <div class="pure-control-group">
+                    <label for="settings-quota">Quota</label>
+                    <progress id="settings-quota" name="quota"></progress>
+                    <span class="pure-form-message-inline" name="quota"></span>
+                  </div>
+              </form>
+            </section>
+            <section id="settings-custom-styles" hidden>
+              <h2>Custom styles</h2>
+              <form class="pure-form pure-form-aligned user-form pad" style="max-width: 1024px;">
+                <span class="pure-form-message-inline proMode-hide">Synced across all devices.</span>
+                <br>
+                <textarea name="user-stylesheet" style="display: block;width: min(100%, 1024px);min-height: 15em; font-family: var(--mono-family);"></textarea>
+                <br>
+                <label for="settings-low-priority-thre">Low priority upper threshold:</label>
+                <input type="number" min="0" max="100" step="1" id="settings-low-priority-thre" name="low-priority-thre" />
+                <br>
+                <br>
+                <label for="settings-high-priority-thre">High priority lower threshold:</label>
+                <input type="number" min="0" max="100" step="1" id="settings-high-priority-thre" name="high-priority-thre" />
+                <br>
+                <br>
+                <label for="settings-low-weight-thre">Low weight upper threshold:</label>
+                <input type="number" min="0" max="100" step="1" id="settings-low-weight-thre" name="low-weight-thre" />
+                <br>
+                <br>
+                <label for="settings-high-weight-thre">High weight lower threshold:</label>
+                <input type="number" min="0" max="100" step="1" id="settings-high-weight-thre" name="high-weight-thre" />
+                <br>
+                <br>
+                <label for="settings-low-importance-thre">Low importance upper threshold:</label>
+                <input type="number" min="0" max="100" step="0.1" id="settings-low-importance-thre" name="low-importance-thre" />
+                <br>
+                <br>
+                <label for="settings-high-importance-thre">High importance lower threshold:</label>
+                <input type="number" min="0" max="100" step="0.1" id="settings-high-importance-thre" name="high-importance-thre" />
+                <br>
+                <br>
+                <label for="settings-very-high-importance-thre">Very high importance lower threshold:</label>
+                <input type="number" min="0" max="100" step="0.1" id="settings-very-high-importance-thre" name="very-high-importance-thre" />
+                <br>
+                <button class="pure-button" type="button" onclick="ui_menu_settings_reset_stylesheet()">
+                  Reset to Default
+                </button>
+              </form>
+            </section>
+            <section id="settings-data" hidden>
+              <h2>Data</h2>
+              <h3>Export</h3>
+              <a class="pure-button" href="storage/data">
+                Download data (JSON)
+              </a>
+
+              <button class="pure-button"
+                onclick="ui_settings_export_ledg()">
+                Export as `ledg` timeclock files (1970-2100)
+              </button>
+              <span><a href="https://github.com/SitanHuang/ledg" target="_blank">Learn more about ledg here</a></span>
+              <h3>Maintenance</h3>
+              <button class="pure-button"
+                type="button"
+                onclick="ui_menu_recalc_all()">
+                Recalculate task durations
+              </button>
+              <button class="pure-button"
+                type="button"
+                onclick="ui_menu_cleanup_periods()">
+                Remove logs with short durations
+              </button>
+            </section>
+          </div>
+        </div>
+      </div>
+      <div class="import pad" oncontextmenu="return false;">
+        <div class="pad">
+          <h3>Batch Import Tasks</h3>
+          <h4>Instructions</h4>
+          <ol>
+            <li><a href="assets/template.xlsx" target="_blank">Download this Excel template</a></li>
+            <li>Fill out the spreadsheet with your task information. <b>Make sure to use the EXACT formats (ex. MM/DD/YYYY) specified by the example tasks.</b></li>
+            <li>Once you are satisfied, select and copy all cells (Ctrl-A, Ctrl-C).</li>
+            <li>
+              Paste (Ctrl-V) into the text box below:<br>
+              <textarea class="import-data font-mono" style="display: block;width: min(100%, 1024px);min-height: 5em;"></textarea>
+              <br>
+              <button class="pure-button"
+                type="button"
+                onclick="ui_import_tsv()">
+                Import
+              </button>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="cookbook pad" oncontextmenu="return false;">
+        <div class="pad content center-content"></div>
+      </div>
+    </div>
+
+      </main>
+    </div>
+
+    <div class="bottom-bar" oncontextmenu="return false">
+      <div id="status-timer" role="group" aria-label="Running timer" hidden>
+        <button type="button" class="timer-open" aria-haspopup="dialog"
+          aria-labelledby="timer-open-label timer-task-label timer-elapsed-label" onclick="timer_unhide()">
+          <span id="timer-open-label" hidden>Open focus timer</span>
+          <i class="codicon codicon-watch" aria-hidden="true"></i>
+          <span class="timer-label" id="timer-task-label"></span><span class="timer-elapsed" id="timer-elapsed-label"></span>
+        </button>
+        <button type="button" class="timer-stop" onclick="timer_stop_task()">
+          <i class="codicon codicon-debug-stop" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="left" id="status-bar"></div>
+      <div class="right" id="quota-status"></div>
+      <i class="fas" id="sync-status"></i>
+    </div>
+
+    <!-- Modal: Create new project on add in home page -->
+    <div class="modal micromodal-slide" id="modal-home-new-proj">
+      <div class="modal__overlay" tabindex="-1">
+        <div class="modal__container" role="dialog">
+          <form autocomplete="off" onsubmit="return false;" class="pure-form pure-form-stacked">
+            <header class="modal__header">
+              <h2 class="modal__title new-proj">
+                New project
+              </h2>
+              <h2 class="modal__title update-proj">
+                Update project
+              </h2>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
+            </header>
+            <main class="modal__content" id="modal-home-new-proj-content">
+              <div class="pure-g">
+                <div class="pure-u-1 pure-u-md-2-3 update-proj">
+                  <label for="multi-first-name">Old Name</label>
+                  <input readonly tabindex="-1" type="text" name="old-name" class="pure-u-23-24"/>
+                </div>
+                <div class="pure-u-1 pure-u-md-1-3 update-proj">
+                  <label for="multi-first-name">&nbsp;</label>
+                  <label for="update-project-hidden-checkbox" class="pure-checkbox" style="text-align: left;">
+                    <input type="checkbox" name="hidden" id="update-project-hidden-checkbox"> Hidden
+                  </label>
+                </div>
+                <div class="pure-u-1 pure-u-md-2-3">
+                  <label for="multi-first-name" class="new-proj">Name</label>
+                  <label for="multi-first-name" class="update-proj">New Name</label>
+                  <input required type="text" name="name" class="pure-u-23-24" placeholder="ex: 'school.math.hw', 'personal.chores', 'fun.badminton'"/>
+                </div>
+                <div class="pure-u-1 pure-u-md-1-3">
+                  <label for="multi-first-name">Color</label>
+                  <input type="color" name="color" class="pure-u-23-24" style="padding: 0;"/>
+                </div>
+              </div>
+              <div class="pure-g colors-container"></div>
+              <div class="pure-g update-proj proMode-hide">
+                <div class="pure-u-1">
+                  <p> Note: This will move all tasks from project Old Name to project New Name. Project Old Name is then deleted (if the names are different). It is possible to have New Name be empty (no project) or an existing project. If you want to delete an existing project, rename the project to empty.</p>
+                </div>
+              </div>
+            </main>
+            <footer class="modal__footer" style="text-align: right;">
+              <button type="button" class="modal__btn" data-micromodal-close>Cancel</button>
+              <button type="submit" class="modal__btn modal__btn-primary new-proj">Add</button>
+              <button type="submit" class="modal__btn modal__btn-primary update-proj">Rename/Update</button>
+            </footer>
+          </form>
+        </div>
+      </div>
+    </div>
+    <!-- Modal: Areas & kinds (rendered by ui/views/areas.js) -->
+    <div class="modal micromodal-slide" id="modal-areas">
+      <div class="modal__overlay" tabindex="-1">
+        <div class="modal__container" role="dialog">
+          <form onsubmit="return false;" autocomplete="off" class="pure-form"></form>
+        </div>
+      </div>
+    </div>
+    <!-- Modal: Project Rules -->
+    <div class="modal micromodal-slide" id="modal-project-rules">
+      <div class="modal__overlay" tabindex="-1">
+        <div class="modal__container" role="dialog">
+          <form onsubmit="return false;" autocomplete="off" class="pure-form pure-form-aligned">
+            <header class="modal__header">
+              <h2 class="modal__title" id="modal-project-rules-title">
+                Project Rules
+              </h2>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
+            </header>
+            <main class="modal__content">
+              <div class="rules-container pure-form pure-form-aligned"></div>
+              <button type="button" style="width: 100%;margin-top: 0.5em;" onclick="_ui_project_rules_add_row()" class="pure-button">Add Rule</button>
+            </main>
+            <footer class="modal__footer" style="text-align: right;">
+              <button type="button" onclick="_ui_project_rules_modal_save()" class="modal__btn modal__btn-primary">
+                <b>Save</b>
+              </button>
+            </footer>
+          </form>
+        </div>
+      </div>
+
+      <script type="text/template" id="template-project-rule-row">
+        <div class="project-rule-row">
+          <div class="pure-control-group">
+            <label>Project</label>
+            <input type="text" name="project" placeholder="Query">
+            <span class="pure-form-message-inline proMode-hide">
+              "none" for tasks without project; pattern match available, ex: "school..hw", "school.*", "(school*|personal*)"; add "\v" prefix for regex mode, ex: "\v^(?!misc)\."
+            </span>
+          </div>
+          <div class="pure-control-group">
+            <h4 style="margin: 0;text-align: center;width: 100%;">Priority Modifiers</h4>
+          </div>
+          <div class="pure-control-group">
+            <label>Multiplier</label>
+            <input type="number" name="coeff" value="1" step="0.01">
+          </div>
+          <div class="pure-control-group">
+            <label>Offset</label>
+            <input type="number" name="offset" value="0" step="0.01">
+            <span class="pure-form-message-inline proMode-hide">
+              Task priority modifiers will only affect calculation of task importance and ordering.
+            </span>
+          </div>
+          <div class="pure-control-group">
+            <label></label>
+            <button type="button" class="pr-rule-remove pure-button">Delete Rule</button>
+          </div>
+        </div>
+      </script>
+    </div>
+    <!-- Modal: Filter -->
+    <div class="modal micromodal-slide" id="modal-filter">
+      <div class="modal__overlay" tabindex="-1">
+        <div class="modal__container" role="dialog">
+          <form onsubmit="return false;" autocomplete="off" class="pure-form pure-form-aligned">
+            <header class="modal__header">
+              <h2 class="modal__title" id="modal-filter-title">
+                Set Filter
+              </h2>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
+            </header>
+            <main class="modal__content" id="modal-filter-content">
+              <div class="pure-control-group">
+                <label>Project</label>
+                <input type="text" name="project" placeholder="Query"
+                  style="font-family: var(--mono-family);">
+                <span class="pure-form-message-inline proMode-hide">
+                  "none" for tasks without project; pattern match available, ex: "school..hw", "school.*", "(school*|personal*)"; add "\v" prefix for regex mode, ex: "\v^(?!misc)\."
+                </span>
+              </div>
+              <div class="pure-control-group">
+                <label>Name</label>
+                <input type="text" name="name">
+                <span class="pure-form-message-inline proMode-hide">
+                  queries everything if empty; searches names containing specified text; add "\v" prefix for regex mode
+                </span>
+              </div>
+              <div class="pure-control-group">
+                <label>Selected Projects</label>
+                <input type="text" name="projects" readonly>
+                <span class="pure-form-message-inline proMode-hide">
+                  to change, reset filter
+                </span>
+              </div>
+              <div class="pure-control-group">
+                <label style="vertical-align: top;">Status</label>
+                <div class="stacked-checkboxes">
+                  <label for="filter-checkbox-default" class="pure-checkbox">
+                    <input type="checkbox" id="filter-checkbox-default">
+                    Default
+                  </label>
+                  <label for="filter-checkbox-start" class="pure-checkbox">
+                    <input type="checkbox" id="filter-checkbox-start">
+                    Started
+                  </label>
+                  <label for="filter-checkbox-completed" class="pure-checkbox">
+                    <input type="checkbox" id="filter-checkbox-completed">
+                    Completed
+                  </label>
+                  <label for="filter-checkbox-recur" class="pure-checkbox">
+                    <input type="checkbox" id="filter-checkbox-recur">
+                    Recur templates
+                  </label>
+                  <label for="filter-checkbox-snoozed" class="pure-checkbox">
+                    <input type="checkbox" id="filter-checkbox-snoozed">
+                    Snoozed
+                  </label>
+                </div>
+              </div>
+              <div class="pure-control-group">
+                <label style="vertical-align: top;">Modifiers</label>
+                <div class="stacked-checkboxes">
+                  <label for="filter-checkbox-ready" class="pure-checkbox">
+                    <input type="checkbox" id="filter-checkbox-ready">
+                    Ready (Excludes not-ready tasks)
+                  </label>
+                  <label for="filter-checkbox-weight" class="pure-checkbox">
+                    <input type="checkbox" id="filter-checkbox-weight">
+                    Actionable (Excludes weightless tasks)
+                  </label>
+                </div>
+                <span class="pure-form-message-inline proMode-hide">
+                  queries everything if no status/modifiers are selected
+                </span>
+              </div>
+              <div class="pure-control-group">
+                <label for="filter-visibility">Visibility</label>
+                <select id="filter-visibility" name="visibility">
+                  <option value="">Any visibility</option>
+                  <option value="hidden">Only Hidden</option>
+                  <option value="visible">Only Visible</option>
+                </select>
+              </div>
+              <div class="pure-control-group">
+                <label for="filter-due">Due</label>
+                <select id="filter-due" name="due">
+                  <option value="null">Any due date</option>
+                  <option value="true">Only with due date</option>
+                  <option value="false">Only without due date</option>
+                </select>
+              </div>
+              <div class="pure-control-group">
+                <label for="filter-stream" data-tooltip="Streams are ongoing tasks used for tracking time, such as lectures or chores.">Stream</label>
+                <select id="filter-stream" name="stream">
+                  <option value="null">Tasks and streams</option>
+                  <option value="true">Only streams</option>
+                  <option value="false">Only tasks that aren't streams</option>
+                </select>
+              </div>
+              <div class="pure-control-group">
+                <label>From</label>
+                <input type="date" name="from">
+                <span class="pure-form-message-inline proMode-hide">
+                  min(min(created, earliest || created), END)
+                </span>
+              </div>
+              <div class="pure-control-group">
+                <label>To</label>
+                <input type="date" name="to">
+                <span class="pure-form-message-inline proMode-hide">
+                  max(max(now, due || until), START)
+                </span>
+              </div>
+            </main>
+            <footer class="modal__footer" style="text-align: right;">
+              <button type="button" class="modal__btn" data-micromodal-close>Cancel</button>
+              <button type="submit" class="modal__btn modal__btn-primary">Apply</button>
+              <button type="button" onclick="ui_filter_save()" class="modal__btn modal__btn-primary">
+                <b>Save</b>
+              </button>
+            </footer>
+          </form>
+        </div>
+      </div>
+    </div>
+    <!-- Modal: Skill Group FAQ -->
+    <div class="modal micromodal-slide" id="modal-metrics-comp-faq">
+      <div class="modal__overlay" tabindex="-1">
+        <div class="modal__container" role="dialog">
+          <form autocomplete="off" onsubmit="" class="pure-form pure-form-stacked">
+            <header class="modal__header">
+              <h2 class="modal__title" id="modal-home-new-proj-title">
+                Skill Group
+              </h2>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
+            </header>
+            <main class="modal__content">
+              <p>
+                Skill Group is determined by comparing your performance metrics
+                from the past few weeks to a distribution curve. Metrics
+                collected during periods that are more recent and/or more
+                intensive will receive greater weight.
+              </p>
+              <p>
+                Your Skill Group can only be recalibrated once every week. The
+                "Recalibrate" button will appear when available. Keep in mind
+                that your latest performance may not be reflected until the
+                following Monday.
+              </p>
+              <p>
+                Skill Groups:
+                <ul>
+                  <li>Novice I</li>
+                  <li>Novice II</li>
+                  <li>Novice III</li>
+                  <li>Novice IV</li>
+                  <li>Organizer I</li>
+                  <li>Organizer II</li>
+                  <li>Organizer Elite</li>
+                  <li>Specialist I</li>
+                  <li>Specialist II</li>
+                  <li>Specialist Elite</li>
+                  <li>Expert Tasker I</li>
+                  <li>Expert Tasker II</li>
+                  <li>Expert Tasker III</li>
+                  <li>Elite Strategist I</li>
+                  <li>Elite Strategist II</li>
+                  <li>Elite Strategist III</li>
+                  <li>Task Champion</li>
+                  <li>Task Legend</li>
+                  <li>Task Paragon</li>
+                </ul>
+              </p>
+            </main>
+            <footer class="modal__footer" style="text-align: right;">
+              <button type="button" class="modal__btn" data-micromodal-close>Close</button>
+            </footer>
+          </form>
+        </div>
+      </div>
+    </div>
+    <!-- Modal: Dialog (Top-level as always) -->
+    <div class="modal micromodal-slide" id="modal-ui-dialog">
+      <div class="modal__overlay" tabindex="-1">
+        <div class="modal__container" role="dialog">
+          <main class="modal__content text"></main>
+          <main class="modal__content input pure-form">
+            <input type="text" autocomplete="off" class="pure-input-1">
+          </main>
+          <footer class="modal__footer" style="text-align: right;">
+            <button type="button" class="modal__btn modal__close cancel" data-micromodal-close>Cancel</button>
+            <button type="button" class="modal__btn modal__btn-primary">OK</button>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="log-time-editor" aria-labelledby="log-time-title" aria-describedby="log-time-task">
+      <form class="pure-form">
+        <h2 id="log-time-title">Edit session time</h2>
+        <p id="log-time-task"></p>
+        <label>Start<input type="datetime-local" name="start" required autofocus></label>
+        <label>End<input type="datetime-local" name="end" required></label>
+        <p class="log-time-running" hidden>Timer running</p>
+        <p class="log-time-error" role="alert"></p>
+        <footer>
+          <button type="button" class="modal__btn">Cancel</button>
+          <button type="submit" class="modal__btn modal__btn-primary">Save</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="timer-container" aria-label="Focus timer">
+      <header>
+        <span>Focus timer</span>
+        <button type="button" class="timer-return" onclick="timer_hide()" autofocus>
+          <i class="codicon codicon-screen-normal" aria-hidden="true"></i> Minimize timer
+        </button>
+      </header>
+      <div class="timer-face">
+        <h2></h2>
+        <p class="timer-next" hidden></p>
+        <div class="focus-elapsed" role="timer" aria-label="Elapsed time"></div>
+        <div class="pomodoro-clock" role="timer" aria-label="Time remaining"></div>
+        <div class="pomodoro-progress" hidden><div class="bar"></div></div>
+      </div>
+      <footer>
+        <button type="button" class="timer-stop" onclick="timer_stop_task()">
+          <i class="codicon codicon-debug-stop" aria-hidden="true"></i> Stop
+        </button>
+        <button type="button" class="pomodoro-btn" aria-pressed="false" onclick="timer_pomodoro()">
+          <i class="codicon codicon-watch" aria-hidden="true"></i> Pomodoro
+        </button>
+        <button type="button" class="pomodoro-break-btn" onclick="timer_pomodoro_restart_from_break()" hidden>
+          <i class="codicon codicon-play" aria-hidden="true"></i> Resume task
+        </button>
+      </footer>
+    </dialog>
+
+    <div id="rank-up-overlay" class="hidden">
+      <div class="rank-container">
+        <div id="old-rank" class="rank"></div>
+        <div class="arrow">
+          &#8594;
+          <span class="delta"></span>
+        </div>
+        <div class="masked-rank">
+          <div id="new-rank" class="rank"></div>
+          <div id="rank-mask"></div>
+        </div>
+      </div>
+    </div>
+
+    <style id="app-user-stylesheets"></style>
+
+    <script src="libs/external/jquery-3.6.0.min.js?releaseDate=20250329"></script>
+    <script src="libs/external/randomColor.min.js?releaseDate=20250329"></script>
+    <script src="libs/external/micromodal.min.js?releaseDate=20250329"></script>
+    <script src="libs/external/zip-no-worker-deflate.min.js?releaseDate=20250329"></script>
+    <script src="libs/external/d3.v4.js?releaseDate=20250329"></script>
+    <script src="libs/external/d3_timeseries.min.js?releaseDate=20250329"></script>
+    <script src="libs/external/plotly-2.32.0.min.js?releaseDate=20250329"></script>
+    <script src="libs/external/dice.js?releaseDate=20250329"></script>
+    <script src="libs/external/sugar.js?releaseDate=20250329"></script>
+    <script src="libs/external/smart-duration.js?releaseDate=20250329"></script>
+    <script src="libs/external/ffflate.min.js?releaseDate=20250329"></script>
+    <script src="libs/external/tel.min.js?releaseDate=20250727"></script>
+    <script src="libs/external/tiny-mde.min.js?releaseDate=20260727"></script>
+
+    <script src="libs/commons.js?releaseDate=20250329"></script>
+
+    <script src="libs/data.js?releaseDate=20250329"></script>
+    <script src="libs/task.js?releaseDate=20250329"></script>
+    <script src="libs/recur.js?releaseDate=20250524"></script>
+    <script src="libs/project.js?releaseDate=20261206-choice1"></script>
+    <!-- tracker.js is blocked by uOrigin :( -->
+    <script src="libs/budget.js?releaseDate=20250329"></script>
+    <script src="libs/plan.js?releaseDate=20261206"></script>
+    <script src="interface/chooser.js?v=20261206-choice1"></script>
+    <script src="libs/backend.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/competitive.js?releaseDate=20250329"></script>
+
+    <script src="libs/fuzzy.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/query.js?releaseDate=20261206"></script>
+
+    <script src="libs/ui/dialog.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/filter.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/view.js?releaseDate=20261206"></script>
+
+    <script src="libs/ui/suggest.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/select-picker.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/quickadd.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/sliders.js?releaseDate=20261206-controls1"></script>
+    <script src="workspace/ui/project-picker.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/views/home.js?releaseDate=20261206-controls1"></script>
+    <script src="workspace/ui/views/details.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/dependency-search.js?releaseDate=20261206-controls1"></script>
+    <script src="workspace/ui/views/settings.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/views/metrics.js?releaseDate=20250329"></script>
+
+    <script src="workspace/ui/views/project_rules.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/views/plan.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/views/plan_chart.js?releaseDate=20261206"></script>
+    <script src="workspace/ui/views/areas.js?releaseDate=20261206-choice1"></script>
+
+    <script src="workspace/ui/navigation.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/workspace.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/quickopen.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/layout.js?releaseDate=20261206-controls1"></script>
+    <script src="workspace/ui/timer.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/themes/loader.js?releaseDate=20250329"></script>
+    <script src="libs/index.js?releaseDate=20261206"></script>
+
+    <!-- lazy loads stylesheets & images -->
+    <script src="workspace/ui/css.js?releaseDate=20261206-surface2"></script>
+
+    <!-- lazy load non-essential stuff-->
+    <script src="libs/ui/tooltips.js?releaseDate=20250329"></script>
+
+    <script src="workspace/ui/views/gantt.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/views/log.js?releaseDate=20261206-log2"></script>
+    <script src="workspace/ui/views/log/entries.js?releaseDate=20261206-log2"></script>
+    <script src="libs/ui/views/log/zoom.js?releaseDate=20261206"></script>
+    <script src="libs/ui/views/log/drag.js?releaseDate=20261206-log2"></script>
+    <script src="workspace/ui/views/log/picker.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/views/log/editor.js?releaseDate=20261206-log2"></script>
+    <script src="workspace/ui/views/forecast.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/views/import.js?releaseDate=20250604R1"></script>
+    <script src="workspace/ui/views/budgets.js?releaseDate=20261206-choice1"></script>
+    <script src="workspace/ui/views/budgets_treemap.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/cookbook.js?releaseDate=20261206-choice1"></script>
+
+    <script src="libs/ui/tel.js?releaseDate=20250614"></script>
+  </body>
+</html>

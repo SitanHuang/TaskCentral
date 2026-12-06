@@ -124,19 +124,6 @@ function _ui_home_detail_update_status_importance(task) {
         _selected_task[x] = parseInt(e.target.value) / 10;
         _ui_home_details_signal_changed();
       };
-    _home_detail_form.find('.progress-num-input[name=' + x + '] .pure-button')
-      .text(val)[0].onclick = async (_) => {
-        if (!_selected_task) return;
-        let input = await ui_prompt(
-          `Change ${x} (0-100):`, val,
-          { input: "number", min: 0, max: 100, valMinMax: true }
-        );
-
-        if (input && input >= 0 && input <= 100) {
-          _selected_task[x] = parseInt(input) / 10;
-          _ui_home_details_signal_changed();
-        }
-      }
   });
 
   let steps = task.steps || 100;
@@ -144,24 +131,6 @@ function _ui_home_detail_update_status_importance(task) {
 
   _home_detail_form.find('input[name=progress-value-indicator]')
     .val(`${_prog} / ${steps}`);
-
-  _home_detail_form.find('.progress-num-input[name="progress"] .pure-button')
-    .text(`${_prog}`)[0].onclick = async (_) => {
-      if (!_selected_task) return;
-      let input = await ui_prompt(
-        `Change progress (0-${steps}):`, _prog,
-        { input: "number", min: 0, max: steps, valMinMax: true }
-      );
-
-      if (input && input >= 0 && input <= steps) {
-        let progress = input || null;
-
-        progress = Math.round(progress / steps * 100);
-
-        task_update_progress(_selected_task, progress);
-        _ui_home_details_signal_changed();
-      }
-    };
 
   _home_detail_form.find('input[name=progress]')
     .attr('max', steps)
@@ -706,115 +675,6 @@ function _ui_detail_render_dependsOn(task) {
   populateList(_home_detail_form.find(".dependsOn-list"), task.dependsOn, true);
   populateList(_home_detail_form.find(".dependedBy-list"), task.dependedBy, false);
 }
-
-function ui_detail_dependsOn_select(task) {
-  if (!task.id || !task.name || !_selected_task)
-    return;
-
-  document.getElementById("dependsOnAutoComplete").value = "";
-  _details_dep_autocomplete_engine.close();
-
-  task_set_dependency(_selected_task, task);
-
-  _ui_home_details_signal_changed();
-}
-
-let _details_mtime;
-let _details_dep_autocomplete_cache;
-let _details_dep_autocomplete_engine;
-
-// run on boot
-function _ui_details_dep_prepare_autocomplete() {
-  const config = {
-    name: "autoComplete",
-    selector: '#dependsOnAutoComplete',
-    searchEngine: "loose",
-    placeHolder: "Search by Task Name...",
-      data: {
-        src: async () => {
-          // cache list of all tasks based on mtime
-          if (_details_mtime != (_details_mtime = back.mtime) || !_details_dep_autocomplete_cache)
-            _details_dep_autocomplete_cache = Object.values(back.data.tasks).map(x => ({
-              task: x,
-              name: x.name + (x.project ? ` - ${x.project}` : "")
-            }));
-
-          return _details_dep_autocomplete_cache;
-        },
-      keys: ["name"],
-      filter: list => {
-        const q = document.getElementById("dependsOnAutoComplete").value.toLowerCase()
-        return list.filter(x => {
-          // cannot be self
-          if (x.value.task.id == _selected_task.id)
-            return false;
-
-          // cannot depend on child
-          if ((_selected_task.dependedBy || {})[x.value.task.id])
-            return false;
-
-          // cannot already depend on task
-          if ((_selected_task.dependsOn || {})[x.value.task.id])
-            return false;
-
-          return true;
-        }).sort((a, b) => {
-          const t1 = a.value.task;
-          const t2 = b.value.task;
-
-          let fs = diceCoefficient(q, t1.name.toLowerCase());
-          let ss = diceCoefficient(q, t2.name.toLowerCase());
-
-          if (t1.status == 'completed')
-            fs -= 0.5;
-          if (t2.status == 'completed')
-            ss -= 0.5;
-
-          let diff = ss - fs;
-
-          return diff ? diff : t1.name > t2.name;
-        });
-      }
-    },
-    resultItem: {
-      highlight: true,
-      element: (item, data) => {
-        const task = data.value.task;
-
-        item.setAttribute("data-uuid", task.id);
-
-        if (task.status == 'completed') {
-          item.setAttribute("class", "completed");
-        }
-
-        project_color_element($(item), task.project);
-      },
-    },
-    resultsList: {
-      element: (list, data) => {
-        if (!data.results.length) {
-          const message = document.createElement("div");
-          message.setAttribute("class", "no-result");
-          message.innerHTML = `<span>No Results for "${data.query}"</span>`;
-
-          list.prepend(message);
-        }
-      },
-      noResults: true,
-      maxResults: 50,
-      threshold: 1,
-    },
-  };
-
-  _details_dep_autocomplete_engine = new autoComplete(config);
-  _details_dep_autocomplete_engine.init();
-
-  document.querySelector("#dependsOnAutoComplete").addEventListener("selection", function (event) {
-    ui_detail_dependsOn_select(event.detail.selection.value.task);
-  });
-}
-
-_ui_details_dep_prepare_autocomplete();
 
 // Esc closes the details panel (dialogs handle their own Esc). The focused
 // field is blurred first, since fields save on change and blur.

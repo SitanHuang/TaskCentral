@@ -106,6 +106,10 @@ function _ui_log_entries_remove(info) {
 
 // returns an error message, or null once the period is in the log
 function _ui_log_entries_insert(task, from, to) {
+  if (to > timestamp())
+    return LOG_FUTURE_MESSAGE;
+  if (from >= to)
+    return 'Enter a start before the end.';
   const log = task.log;
 
   for (const p of _ui_log_gen_periods([task], -Infinity, Infinity)) {

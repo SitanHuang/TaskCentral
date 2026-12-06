@@ -13,7 +13,6 @@
 
     <link href="libs/external/normalize.css" rel="stylesheet">
 
-    <link href="libs/external/autoComplete.02.min.css" rel="stylesheet">
     <link href="libs/external/tiny-mde.min.css?releaseDate=20260727" rel="stylesheet">
 
     <link href="https://fonts.googleapis.com/icon?family=Roboto:200,300,400,600,700,900" rel="stylesheet">
@@ -45,8 +44,9 @@
 
     </script>
 
+    <link rel="stylesheet" href="interface/chooser.css?v=20261206-choice1">
   </head>
-  <body>
+  <body data-interface="classic">
     <div id="splash">
       <h1>T</h1>
       <span id="splash-status"></span>
@@ -145,17 +145,17 @@
               </div>
               <sub-title>Priority</sub-title>
               <div class="progress-num-input" name="priority">
-                <input type="range" min="0" max="100" step="1" name="priority">
-                <div class="pure-button">
+                <input aria-label="Priority" type="range" min="0" max="100" step="1" name="priority">
+                <button type="button" class="pure-button" aria-label="Enter priority value">
                   <i class="far fa-keyboard"></i>
-                </div>
+                </button>
               </div>
               <sub-title>Weight</sub-title>
               <div class="progress-num-input" name="weight">
-                <input type="range" min="0" max="100" step="1" name="weight">
-                <div class="pure-button">
+                <input aria-label="Weight" type="range" min="0" max="100" step="1" name="weight">
+                <button type="button" class="pure-button" aria-label="Enter weight value">
                   <i class="far fa-keyboard"></i>
-                </div>
+                </button>
               </div>
               <div class="pure-form pure-form-stacked">
                 <fieldset>
@@ -278,10 +278,10 @@
                   Priority
                 </label>
                 <div class="progress-num-input" name="priority">
-                  <input type="range" min="0" max="100" step="1" name="priority">
-                  <div class="pure-button">
+                  <input aria-label="Priority" type="range" min="0" max="100" step="1" name="priority">
+                  <button type="button" class="pure-button" aria-label="Enter priority value">
                     <i class="far fa-keyboard"></i>
-                  </div>
+                  </button>
                 </div>
               </div>
               <div class="pure-control-group">
@@ -289,10 +289,10 @@
                   Weight
                 </label>
                 <div class="progress-num-input" name="weight">
-                  <input type="range" min="0" max="100" step="1" name="weight">
-                  <div class="pure-button">
+                  <input aria-label="Weight" type="range" min="0" max="100" step="1" name="weight">
+                  <button type="button" class="pure-button" aria-label="Enter weight value">
                     <i class="far fa-keyboard"></i>
-                  </div>
+                  </button>
                 </div>
               </div>
               <div class="pure-control-group" style="margin-bottom: 0;">
@@ -300,10 +300,10 @@
                   Progress
                 </label>
                 <div class="progress-num-input" name="progress">
-                  <input type="range" min="0" max="100" step="1" name="progress">
-                  <div class="pure-button">
+                  <input aria-label="Progress" type="range" min="0" max="100" step="1" name="progress">
+                  <button type="button" class="pure-button" aria-label="Enter progress value">
                     <i class="far fa-keyboard"></i>
-                  </div>
+                  </button>
                 </div>
               </div>
               <div class="pure-control-group">
@@ -368,9 +368,12 @@
                 </label>
               </div>
               <div class="pure-control-group dependsOn-autocomplete-con recur-hide">
-                <label data-tooltip="When a task depends on others, the system auto-sets the Earliest date such that the task only becomes available when all dependencies have been completed.">Requires</label>
-                <input type="text" name="dependsOn" id="dependsOnAutoComplete"
-                  autocomplete="off" aria-autocomplete="none">
+                <label for="dependsOnAutoComplete" data-tooltip="When a task depends on others, the system auto-sets the Earliest date such that the task only becomes available when all dependencies have been completed.">Requires</label>
+                <div class="dependency-search">
+                  <input type="text" name="dependsOn" id="dependsOnAutoComplete" placeholder="Find a task or project…"
+                    autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dependency-results" aria-expanded="false">
+                  <div id="dependency-results" class="suggest-list" popover="manual" role="listbox" aria-label="Matching tasks"></div>
+                </div>
               </div>
               <div class="pure-control-group dependsOn-list-con recur-hide">
                 <label></label>
@@ -755,6 +758,7 @@
         </div>
       </div>
       <div class="settings pad" oncontextmenu="return false;">
+        <div id="interface-setting" class="pad"></div>
         <div class="pad">
           <h4>Export</h4>
           <a class="pure-button" href="storage/data">
@@ -1033,7 +1037,7 @@
               <h2 class="modal__title update-proj">
                 Update project
               </h2>
-              <button class="modal__close" data-micromodal-close></button>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
             </header>
             <main class="modal__content" id="modal-home-new-proj-content">
               <div class="pure-g">
@@ -1065,7 +1069,7 @@
               </div>
             </main>
             <footer class="modal__footer" style="text-align: right;">
-              <button type="clear" class="modal__btn" data-micromodal-close>Cancel</button>
+              <button type="button" class="modal__btn" data-micromodal-close>Cancel</button>
               <button type="submit" class="modal__btn modal__btn-primary new-proj">Add</button>
               <button type="submit" class="modal__btn modal__btn-primary update-proj">Rename/Update</button>
             </footer>
@@ -1090,7 +1094,7 @@
               <h2 class="modal__title" id="modal-project-rules-title">
                 Project Rules
               </h2>
-              <button class="modal__close" data-micromodal-close></button>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
             </header>
             <main class="modal__content">
               <div class="rules-container pure-form pure-form-aligned"></div>
@@ -1144,7 +1148,7 @@
               <h2 class="modal__title" id="modal-filter-title">
                 Set Filter
               </h2>
-              <button class="modal__close" data-micromodal-close></button>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
             </header>
             <main class="modal__content" id="modal-filter-content">
               <div class="pure-control-group">
@@ -1250,7 +1254,7 @@
               </div>
             </main>
             <footer class="modal__footer" style="text-align: right;">
-              <button type="clear" class="modal__btn" data-micromodal-close>Cancel</button>
+              <button type="button" class="modal__btn" data-micromodal-close>Cancel</button>
               <button type="submit" class="modal__btn modal__btn-primary">Apply</button>
               <button type="button" onclick="ui_filter_save()" class="modal__btn modal__btn-primary">
                 <b>Save</b>
@@ -1269,7 +1273,7 @@
               <h2 class="modal__title" id="modal-home-new-proj-title">
                 Skill Group
               </h2>
-              <button class="modal__close" data-micromodal-close></button>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
             </header>
             <main class="modal__content">
               <p>
@@ -1310,7 +1314,7 @@
               </p>
             </main>
             <footer class="modal__footer" style="text-align: right;">
-              <button type="clear" class="modal__btn" data-micromodal-close>Close</button>
+              <button type="button" class="modal__btn" data-micromodal-close>Close</button>
             </footer>
           </form>
         </div>
@@ -1325,7 +1329,7 @@
               <h2 class="modal__title" id="modal-home-mode-title">
 
               </h2>
-              <button class="modal__close" data-micromodal-close></button>
+              <button type="button" class="modal__close" aria-label="Close" data-micromodal-close></button>
             </header>
             <main class="modal__content" id="modal-home-mode-content">
               <div class="pure-menu pure-menu-scrollable custom-restricted">
@@ -1431,7 +1435,7 @@
     <script src="libs/external/d3_timeseries.min.js?releaseDate=20250329"></script>
     <script src="libs/external/plotly-2.32.0.min.js?releaseDate=20250329"></script>
     <script src="libs/external/dice.js?releaseDate=20250329"></script>
-    <script src="libs/external/autoComplete.min.js?releaseDate=20250329"></script>
+
     <script src="libs/external/sugar.js?releaseDate=20250329"></script>
     <script src="libs/external/smart-duration.js?releaseDate=20250329"></script>
     <script src="libs/external/ffflate.min.js?releaseDate=20250329"></script>
@@ -1443,54 +1447,59 @@
     <script src="libs/data.js?releaseDate=20250329"></script>
     <script src="libs/task.js?releaseDate=20250329"></script>
     <script src="libs/recur.js?releaseDate=20250524"></script>
-    <script src="libs/project.js?releaseDate=20250329"></script>
+    <script src="libs/project.js?releaseDate=20261206-choice1"></script>
     <!-- tracker.js is blocked by uOrigin :( -->
     <script src="libs/budget.js?releaseDate=20250329"></script>
     <script src="libs/plan.js?releaseDate=20261206"></script>
-    <script src="libs/backend.js?releaseDate=20250329"></script>
+    <script src="interface/chooser.js?v=20261206-choice1"></script>
+    <script src="libs/backend.js?releaseDate=20261206-choice1"></script>
     <script src="libs/competitive.js?releaseDate=20250329"></script>
 
-    <script src="libs/fuzzy.js?releaseDate=20250329"></script>
+    <script src="libs/fuzzy.js?releaseDate=20261206-choice1"></script>
     <script src="libs/query.js?releaseDate=20261206"></script>
 
-    <script src="libs/ui/dialog.js?releaseDate=20250329"></script>
+    <script src="libs/ui/dialog.js?releaseDate=20261206-choice1"></script>
     <script src="libs/ui/filter.js?releaseDate=20261206"></script>
     <script src="libs/ui/view.js?releaseDate=20261206"></script>
-    <script src="libs/ui/quickadd.js?releaseDate=20261206"></script>
 
-    <script src="libs/ui/views/home.js?releaseDate=20261206"></script>
-    <script src="libs/ui/views/details.js?releaseDate=20261206"></script>
-    <script src="libs/ui/views/settings.js?releaseDate=20260727"></script>
+    <script src="libs/ui/suggest.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/select-picker.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/quickadd.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/sliders.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/views/home.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/views/details.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/dependency-search.js?releaseDate=20261206-controls1"></script>
+    <script src="libs/ui/views/settings.js?releaseDate=20261206-choice1"></script>
     <script src="libs/ui/views/metrics.js?releaseDate=20250329"></script>
 
     <script src="libs/ui/views/project_rules.js?releaseDate=20250329"></script>
     <script src="libs/ui/views/plan.js?releaseDate=20261206R3"></script>
     <script src="libs/ui/views/plan_chart.js?releaseDate=20261206"></script>
-    <script src="libs/ui/views/areas.js?releaseDate=20261206"></script>
+    <script src="libs/ui/views/areas.js?releaseDate=20261206-controls1"></script>
 
-    <script src="libs/ui/layout.js?releaseDate=20250329"></script>
+    <script src="libs/ui/layout.js?releaseDate=20261206-controls1"></script>
     <script src="libs/ui/timer.js?releaseDate=20250524R1"></script>
     <script src="libs/ui/themes/loader.js?releaseDate=20250329"></script>
     <script src="libs/index.js?releaseDate=20261206"></script>
 
     <!-- lazy loads stylesheets & images -->
-    <script src="libs/ui/css.js?releaseDate=20261206R3"></script>
+    <script src="libs/ui/css.js?releaseDate=20261206-surface2"></script>
 
     <!-- lazy load non-essential stuff-->
     <script src="libs/ui/tooltips.js?releaseDate=20250329"></script>
 
-    <script src="libs/ui/views/gantt.js?releaseDate=20250329"></script>
-    <script src="libs/ui/views/log.js?releaseDate=20261206"></script>
-    <script src="libs/ui/views/log/entries.js?releaseDate=20261206"></script>
+    <script src="libs/ui/views/gantt.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/views/log.js?releaseDate=20261206-log2"></script>
+    <script src="libs/ui/views/log/entries.js?releaseDate=20261206-log2"></script>
     <script src="libs/ui/views/log/zoom.js?releaseDate=20261206"></script>
-    <script src="libs/ui/views/log/drag.js?releaseDate=20261206"></script>
-    <script src="libs/ui/views/log/picker.js?releaseDate=20261206"></script>
-    <script src="libs/ui/views/log/editor.js?releaseDate=20261206"></script>
+    <script src="libs/ui/views/log/drag.js?releaseDate=20261206-log2"></script>
+    <script src="libs/ui/views/log/picker.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/views/log/editor.js?releaseDate=20261206-log2"></script>
     <script src="libs/ui/views/forecast.js?releaseDate=20250329"></script>
     <script src="libs/ui/views/import.js?releaseDate=20250604R1"></script>
     <script src="libs/ui/views/budgets.js?releaseDate=20250329"></script>
-    <script src="libs/ui/views/budgets_treemap.js?releaseDate=20250329"></script>
-    <script src="libs/ui/cookbook.js?releaseDate=20261206R1"></script>
+    <script src="libs/ui/views/budgets_treemap.js?releaseDate=20261206-choice1"></script>
+    <script src="libs/ui/cookbook.js?releaseDate=20261206-choice1"></script>
 
     <script src="libs/ui/tel.js?releaseDate=20250614"></script>
   </body>

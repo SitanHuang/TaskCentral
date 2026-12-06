@@ -28,6 +28,7 @@ function ui_menu_passwd() {
 
 function ui_menu_select_settings() {
   _settings_con = $('.content-container > div.settings');
+  InterfaceChooser.settings(document.getElementById('interface-setting'));
 
   zip.configure({
     // our downloaded library is a reduced version

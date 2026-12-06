@@ -50,43 +50,33 @@ async function _ui_raise_dialog({
     inputContainer.style.display = 'none';
   }
 
-  MicroModal.show('modal-ui-dialog');
-
-  inputEle.focus({ focusVisible: true });
-  inputEle.select();
-
   return new Promise(resolve => {
+    let result = input ? null : false;
     const primaryBtn = document.querySelector("#modal-ui-dialog .modal__btn.modal__btn-primary");
-    primaryBtn.onclick = submitModalAndResolve;
-
-    const closeBtn = document.querySelector("#modal-ui-dialog .modal__close");
-    closeBtn.onclick = closeModalAndResolve;
-
-    if (input) {
-      $(inputEle).unbind('keydown').bind('keydown', function (e) {
-        // no need to prevent modal from closing prematurely on enter since we
-        // don't have form element
-        e.keyCode === 13 && submitModalAndResolve();
-      });
-    }
-
-    function closeModalAndResolve() {
-      MicroModal.close('modal-ui-dialog');
-
-      primaryBtn.onclick = null;
-      closeBtn.onclick = null;
-
-      resolve(input ? null : false);
-    }
-    function submitModalAndResolve() {
+    primaryBtn.onclick = () => {
       const val = inputEle.value;
-
       if (valMinMax && (val < min || val > max))
         return;
-
+      result = input ? val : true;
       MicroModal.close('modal-ui-dialog');
-
-      resolve(input ? val : true);
+    };
+    const submitOnEnter = e => {
+      if (e.key == 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        primaryBtn.click();
+      }
+    };
+    MicroModal.show('modal-ui-dialog', {
+      onClose() {
+        primaryBtn.onclick = null;
+        inputEle.removeEventListener('keydown', submitOnEnter);
+        resolve(result);
+      }
+    });
+    if (input) {
+      inputEle.addEventListener('keydown', submitOnEnter);
+      inputEle.focus({ focusVisible: true });
+      inputEle.select();
     }
   });
 }

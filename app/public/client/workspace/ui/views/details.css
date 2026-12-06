@@ -1,0 +1,255 @@
+.task-detail form {
+  user-select: none;
+}
+
+.task-detail form form-body {
+  padding: 1em;
+  display: block;
+}
+
+.task-detail:not(.recur) .recur-show,
+.task-detail.recur .recur-hide {
+  display: none !important;
+}
+
+.task-detail header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--body-bg);
+  font-size: 13px;
+}
+
+.task-detail header strong {
+  margin-right: auto;
+  font-size: 14px;
+}
+
+.task-detail header .datepicker {
+  position: relative;
+  overflow: hidden;
+}
+
+.task-detail header .datepicker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.task-detail header .datepicker:focus-within {
+  outline: 2px solid var(--app-primary-color);
+}
+
+.detail-section,
+.detail-section-heading {
+  clear: both;
+  border-top: 1px solid var(--hairline);
+}
+
+.detail-section {
+  display: flow-root;
+}
+
+.detail-section > summary,
+.detail-section-heading {
+  margin: 0;
+  padding: 8px 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.detail-section > summary {
+  cursor: pointer;
+}
+
+.detail-section[open] > summary {
+  margin-bottom: 4px;
+}
+
+.task-detail .progress-value-indicator {
+  position: absolute;
+  margin-top: -2em;
+  margin-bottom: 0;
+  font-family: var(--mono-family);
+}
+
+.task-detail .progress-value-indicator > input {
+  color: rgba(0, 0, 0, 0.5) !important;
+  background: none !important;
+  border: none !important;
+  appearance: none !important;
+  border: 0;
+  box-shadow: none !important;
+  padding: 0;
+}
+
+@container editor (max-width: 480px) {
+  .task-detail .progress-value-indicator {
+    margin-top: -2.25em;
+  }
+
+  .task-detail .progress-value-indicator > input {
+    font-size: 0.75em;
+  }
+}
+
+@container editor (max-width: 410px) {
+  .task-detail header {
+    flex-wrap: wrap;
+  }
+}
+
+.task-detail .pure-form-aligned .pure-control-group {
+  clear: both;
+}
+
+.task-detail .pure-control-group.split {
+  width: 50%;
+  float: left;
+  clear: none;
+}
+
+.task-detail .pure-control-group label {
+  vertical-align: top;
+  padding-top: .3em;
+}
+
+.task-detail .dependsOn-list project {
+  cursor: default;
+}
+
+.task-detail .textarea {
+  display: block;
+  white-space: pre-wrap;
+  width: 100%;
+  overflow: hidden;
+  resize: both;
+  min-height: 40px;
+  line-height: 20px;
+  padding: 0.5em 0.6em;
+  display: inline-block;
+  border: 1px solid var(--ctl-border);
+  box-shadow: none;
+  border-radius: var(--radius-ctl);
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.task-detail .textarea[name="notes"] {
+  font-family: var(--mono-family);
+}
+
+.task-detail .notes-editor {
+  vertical-align: middle;
+}
+
+.task-detail .markdown-editor {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--radius-ctl);
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.task-detail .markdown-editor:focus-within {
+  border-color: var(--app-primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.task-detail .TinyMDE {
+  min-height: 6em;
+  height: auto;
+  padding: 0.5em 0.6em;
+  color: var(--text-color);
+  background-color: var(--body-bg);
+  font-family: var(--mono-family);
+  font-size: 1em;
+  line-height: 1.5em;
+  box-sizing: border-box;
+}
+
+.task-detail .TMBlankLine {
+  height: 1.5em;
+}
+
+.task-detail .TMCommandBar {
+  background-color: var(--panel-sec-bg);
+  border-color: var(--panel-sec-bg);
+}
+
+.task-detail .TMCommandButton {
+  color: var(--text-color);
+  fill: var(--text-color);
+}
+
+.task-detail .TMCommandButton_Inactive {
+  background-color: var(--panel-sec-bg);
+}
+
+.task-detail .TMCommandButton_Active {
+  color: var(--app-primary-color);
+  fill: var(--app-primary-color);
+  background-color: var(--button-bg);
+}
+
+.task-detail .TMCommandButton_Disabled,
+.task-detail .TMMark {
+  color: var(--text-sec-color);
+  fill: var(--text-sec-color);
+}
+
+.task-detail .TMMark_TMH1,
+.task-detail .TMMark_TMH2,
+.task-detail .TMMark_TMUL,
+.task-detail .TMMark_TMOL,
+.task-detail .TMMark_TMBlockquote {
+  color: var(--app-primary-color);
+  font-weight: bold;
+}
+
+.task-detail .TMFencedCodeBacktick,
+.task-detail .TMFencedCodeTilde,
+.task-detail .TMIndentedCode,
+.task-detail .TMCode {
+  background-color: var(--input-disabled-bg);
+}
+
+.task-detail .TMLinkDestination,
+.task-detail .TMAutolink {
+  color: var(--app-primary-color);
+}
+
+.task-detail .textarea:focus {
+  outline: 0;
+  border-color: var(--app-primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.task-detail .edit-log-errors {
+  color: var(--theme-color-red);
+  overflow: auto;
+  margin: 0;
+}
+
+.task-detail input[type="button"][name="delete"] {
+  background-color: var(--theme-color-error-bg);
+  color: white;
+  font-weight: bold;
+  width: 100%;
+}
+
+#task-burndown-chart .main-svg,
+#task-burndown-chart rect.bg {
+  background: rgba(0, 0, 0, 0) !important;
+  fill: rgba(0, 0, 0, 0) !important;
+}

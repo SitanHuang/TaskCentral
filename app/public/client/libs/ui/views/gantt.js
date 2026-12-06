@@ -174,7 +174,7 @@ async function ui_gantt_render() {
       let start = Math.ceil((period.from - from) / 8.64e+7) * GANTT_DAY_WIDTH;
       let length = (Math.ceil((period.to - period.from) / 8.64e+7) + 1) * GANTT_DAY_WIDTH;
 
-      let proj = back.data.projects[period.task.project || 'default'];
+      let proj = project_display_style(period.task.project);
 
       let $p = $(document.createElement('period'));
       $p.css('background-color', proj.color)
@@ -285,7 +285,7 @@ function _ui_gantt_render_dependencies($periods, graph, PERIOD_PADDING) {
       if (!child)
         continue;
 
-      const proj = back.data.projects[child.project || 'default'];
+      const proj = project_display_style(child.project);
 
       // create vertical line
       if ($p.row != $p2.row) {

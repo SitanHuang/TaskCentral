@@ -1,74 +1,57 @@
-
-input[type="range"] { 
-  margin: auto;
-  -webkit-appearance: none;
-  position: relative;
-  overflow: hidden;
-  height: 2em;
+input[type="range"] {
+  --track-height: 8px;
+  --thumb-size: 17px;
+  --track-color: color-mix(in srgb, var(--text-color) 16%, var(--body-bg));
+  --range-fill: color-mix(in srgb, var(--app-primary-color) 82%, var(--body-bg));
+  appearance: none;
+  box-sizing: border-box;
   width: 100%;
+  height: var(--ctl-h);
+  margin: 0;
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  vertical-align: middle;
   cursor: pointer;
-  border-radius: 0; /* iOS */
-  user-select: none;
 }
-
-::-webkit-slider-runnable-track {
-  background: #ddd;
+input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--track-height);
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--range-fill) var(--range-position, 50%), var(--track-color) 0);
 }
-
-/*
-* 1. Set to 0 width and remove border for a slider without a thumb
-*/
-::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 20px; /* 1 */
-  height: 2em;
-  background: #fff;
-  box-shadow: -100vw 0 0 100vw var(--app-primary-color);
-  border: 2px solid #999; /* 1 */
+input[type="range"]::-moz-range-track {
+  height: var(--track-height);
+  border-radius: 4px;
+  background: var(--track-color);
 }
-
-::-moz-range-track {
-  height: 2em;
-  background: #ddd;
+input[type="range"]::-moz-range-progress {
+  height: var(--track-height);
+  border-radius: 4px;
+  background: var(--range-fill);
 }
-
-::-moz-range-thumb {
-  background: #fff;
-  height: 2em;
-  width: 20px;
-  border: 3px solid #999;
-  border-radius: 0 !important;
-  box-shadow: -100vw 0 0 100vw var(--app-primary-color);
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
   box-sizing: border-box;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  margin-top: calc((var(--track-height) - var(--thumb-size)) / 2);
+  border: 2px solid var(--accent-ink);
+  border-radius: 50%;
+  background: var(--body-bg);
 }
-
-::-ms-fill-lower { 
-  background: var(--app-primary-color);
-}
-
-::-ms-thumb { 
-  background: #fff;
-  border: 2px solid #999;
-  height: 40px;
-  width: 20px;
+input[type="range"]::-moz-range-thumb {
   box-sizing: border-box;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border: 2px solid var(--accent-ink);
+  border-radius: 50%;
+  background: var(--body-bg);
 }
-
-::-ms-ticks-after { 
-  display: none; 
+input[type="range"]:focus-visible { outline: 2px solid var(--workbench-focus); outline-offset: 1px; }
+@media (pointer: coarse) {
+  input[type="range"] { --thumb-size: 21px; height: 44px; }
 }
-
-::-ms-ticks-before { 
-  display: none; 
-}
-
-::-ms-track { 
-  background: #ddd;
-  color: transparent;
-  height: 40px;
-  border: none;
-}
-
-::-ms-tooltip { 
-  display: none;
+@media (forced-colors: active) {
+  input[type="range"] { --track-color: GrayText; --range-fill: Highlight; --accent-ink: ButtonText; --body-bg: Canvas; forced-color-adjust: none; }
 }

@@ -20,20 +20,19 @@ function _quickadd_find_project(name) {
   return Object.keys(projects).find(x => x.toLowerCase() == lower) || null;
 }
 
-// whitespace-separated words, where a leading ">" is a word of its own
+// Quoted project names can contain spaces. An unfinished quote stays one token
+// so autocomplete can still offer matching projects while the user types.
 function _quickadd_words(text) {
-  const words = [], re = /\S+/g;
-  let m;
-  while ((m = re.exec(text))) {
-    const end = m.index + m[0].length;
-    if (m.index == 0 && text[0] == '>') {
-      words.push({ start: 0, end: 1 });
-      if (end > 1) words.push({ start: 1, end });
-    } else {
-      words.push({ start: m.index, end });
-    }
-  }
-  return words;
+  const words = /^>|#"(?:\\.|[^"\\])*(?:"|$)|#'(?:\\.|[^'\\])*(?:'|$)|\S+/g;
+  return Array.from(text.matchAll(words), m => ({ start: m.index, end: m.index + m[0].length }));
+}
+
+function _quickadd_project_name(word, partial = false) {
+  const name = word.slice(1);
+  if (!/^["']/.test(name)) return name;
+  const match = name.match(/^(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')$/);
+  if (!match && !partial) return null;
+  return (match ? (match[1] ?? match[2]) : name.slice(1)).replace(/\\(["'\\])/g, '$1');
 }
 
 function _quickadd_prefix_index(list, s) {
@@ -120,7 +119,10 @@ function quickadd_parse(text) {
     if (!type) continue;
 
     let value = true;
-    if (type == 'project') value = _quickadd_find_project(word.slice(1)) || word.slice(1);
+    if (type == 'project') {
+      const project = _quickadd_project_name(word);
+      value = project ? _quickadd_find_project(project) || project : null;
+    }
     else if (type != 'start' && type != 'stream') value = quickadd_parse_when(word.slice(1));
 
     const token = { type, start: w.start, end: w.end, valid: value != null, value };
@@ -148,7 +150,7 @@ function _quickadd_fmt_date(ms) {
 }
 
 function _quickadd_label(token, overridden) {
-  if (!token.valid) return 'unknown date';
+  if (!token.valid) return token.type == 'project' ? 'enter a quoted project name' : 'unknown date';
   if (overridden) return 'ignored';
   if (token.type == 'project') return Object.hasOwn(back.data.projects, token.value) ? null : 'new project';
   if (token.type == 'start') return 'starts timer';
@@ -159,22 +161,27 @@ function _quickadd_label(token, overridden) {
 // the "#..." word under the caret, including a bare "#"
 function _quickadd_project_at(text, caret) {
   const w = _quickadd_words(text).find(w => w.start < caret && caret <= w.end);
-  return w && text[w.start] == '#' ? { start: w.start, end: w.end, query: text.slice(w.start + 1, w.end) } : null;
+  return w && text[w.start] == '#' ? { start: w.start, end: w.end, query: _quickadd_project_name(text.slice(w.start, w.end), true) } : null;
 }
 
-function _quickadd_project_matches(query) {
+function _quickadd_project_matches(query, limit = QUICKADD_MENU_MAX) {
   let names = Object.keys(back.data.projects);
   if (query) {
     // "*" and "." keep their glob meaning, and other regex characters are escaped
     const re = fzy_compile('*' + query.replace(/[+?^${}()|[\]\\]/g, '\\$&') + '*');
     names = names.filter(x => re.test(x));
   }
-  names.sort(_project_user_sort_func());
-
   const exact = query && _quickadd_find_project(query);
-  if (exact) names = [exact, ...names.filter(x => x != exact)];
+  const prefix = query.toLowerCase();
+  const rank = name => {
+    if (name == exact) return 0;
+    if (name.toLowerCase().startsWith(prefix)) return 1;
+    return 2;
+  };
+  const userSort = _project_user_sort_func();
+  names.sort((a, b) => rank(a) - rank(b) || userSort(a, b));
 
-  const items = names.slice(0, QUICKADD_MENU_MAX).map(name => ({ name }));
+  const items = names.slice(0, limit).map(name => ({ name }));
   if (query && !exact) items.push({ name: query, isNew: true });
   return items;
 }
@@ -187,10 +194,12 @@ const _UI_QUICKADD_SHEET = `
   <div class="quickadd-sheet proMode-hide" role="note">
     <div>Add <code>#project</code>, <code>!due</code> or <code>^earliest</code> anywhere.</div>
     <div>Begin with <code>&gt;</code> to start the timer, and add <code>~</code> for a stream.</div>
-    <div data-tooltip="Tokens are recognized at the start of the text or after a space, and so &quot;C#&quot; stays part of the name. A project that does not exist yet is created along with the task. Dates can be given as today (tod), tomorrow (tmr), a weekday such as fri for the next such day, 12/14 or dec-14, an offset such as 3d, 2w or 1m, eow or eom for the end of the week or month, or a phrase with dashes such as next-fri.">Dates such as tmr, fri, 12/14 or 3d.</div>
+    <div>Try <code>!tmr</code>, <code>!fri</code>, <code>!12/14</code> or <code>!3d</code>.</div>
+    <a href="#cookbook-quick-add">Quick Add in the Cookbook</a>
   </div>`;
 
 let _ui_quickadd_ctx2d;
+let _ui_quickadd_count = 0;
 
 function ui_quickadd_attach(input, opts = {}) {
   input = $(input)[0];
@@ -207,17 +216,31 @@ function ui_quickadd_attach(input, opts = {}) {
 
   qa.mirror = $('<div class="quickadd-mirror" aria-hidden="true"><span></span></div>').insertBefore(input)[0];
   qa.text = qa.mirror.firstChild;
-  qa.$menu = $('<div class="quickadd-menu" role="listbox"></div>').appendTo(wrapper);
-  qa.$help = $(`<button type="button" tabindex="-1" class="quickadd-help-btn proMode-hide"
+  qa.$menu = $('<div class="quickadd-menu suggest-list" role="listbox"></div>').appendTo(wrapper);
+  qa.$menu.attr('id', 'quickadd-menu-' + ++_ui_quickadd_count);
+  $(input).attr({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': qa.$menu[0].id });
+  qa.$help = $(`<button type="button" aria-expanded="false" class="quickadd-help-btn proMode-hide"
                   aria-label="Quick-add syntax"><i class="fa-regular fa-circle-question"></i></button>`)
     .appendTo(wrapper);
   qa.$sheet = $(_UI_QUICKADD_SHEET).appendTo(wrapper);
-  ui_tooltips_init(qa.$sheet);
+  qa.$sheet.find('a').on('click', e => {
+    e.preventDefault();
+    _ui_quickadd_help(qa, false);
+    ui_menu_select('cookbook');
+    const heading = document.getElementById('cookbook-quick-add');
+    heading.tabIndex = -1;
+    heading.focus();
+  });
   qa.$hint = (opts.$hint ? $(opts.$hint) : $('<div></div>').insertAfter(_ui_quickadd_hint_anchor(wrapper)))
     .addClass('quickadd-hint quickadd-hint-empty');
+  qa.$hint[0].id ||= qa.$menu[0].id + '-hint';
+  input.setAttribute('aria-describedby', qa.$hint[0].id);
 
   // focus stays in the input, and so the mobile keyboard stays open, while popups are tapped
   qa.$menu.add(qa.$help).add(qa.$sheet).on('mousedown', e => e.preventDefault());
+  qa.$help.on('keydown', e => {
+    if (e.key == 'Escape') { _ui_quickadd_help(qa, false); input.focus(); }
+  });
   qa.$help.on('click', () => _ui_quickadd_help(qa, !wrapper.classList.contains('quickadd-help-open')));
 
   const $input = $(input);
@@ -229,8 +252,8 @@ function ui_quickadd_attach(input, opts = {}) {
   $input.on('keyup.quickadd click.quickadd focus.quickadd select.quickadd scroll.quickadd',
     () => _ui_quickadd_caret(qa));
   $input.on('keydown.quickadd', () => requestAnimationFrame(() => _ui_quickadd_scroll(qa)));
-  $input.on('blur.quickadd', () => setTimeout(() => {
-    if (document.activeElement === input) return;
+  $(wrapper).on('focusout.quickadd', () => setTimeout(() => {
+    if (wrapper.contains(document.activeElement)) return;
     _ui_quickadd_menu_close(qa);
     _ui_quickadd_help(qa, false);
   }, 150));
@@ -293,6 +316,8 @@ function _ui_quickadd_check_long(qa) {
 
 function _ui_quickadd_update(qa) {
   const parsed = quickadd_parse(qa.input.value);
+  const incomplete = parsed.tokens.some(t => t.type == 'project' && !t.valid);
+  qa.input.setCustomValidity(incomplete ? 'Enter the project name and close the quotation mark.' : '');
   _ui_quickadd_render(qa, parsed);
   _ui_quickadd_caret(qa);
   qa.opts.onParse?.(parsed);
@@ -325,8 +350,11 @@ function _ui_quickadd_render(qa, parsed) {
     pos = t.end;
 
     const label = _quickadd_label(t, overridden);
-    if (label)
-      qa.labels.push({ span, el: $('<span class="quickadd-label">').text(label).toggleClass('bad', !t.valid)[0] });
+    if (label) {
+      const el = $('<span class="quickadd-label">').text(label).toggleClass('bad', !t.valid)[0];
+      if (t.type == 'due' || t.type == 'earliest') el.dataset.date = t.type == 'due' ? 'Due ' : 'Earliest ';
+      qa.labels.push({ span, el });
+    }
   });
   frag.append(text.slice(pos));
   qa.text.replaceChildren(frag);
@@ -373,7 +401,9 @@ function _ui_quickadd_place(qa, $el, x) {
   const { input, wrapper } = qa;
   const wr = wrapper.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   const left = Math.max(Math.min(x, vw - 8 - wr.left - $el.outerWidth()), 8 - wr.left);
-  $el.css({ left, top: input.offsetTop + input.offsetHeight + 2 });
+  const row = wrapper.closest('#add-form .input-row');
+  const bottom = (row || input).getBoundingClientRect().bottom;
+  $el.css({ left, top: bottom - wr.top + 2 });
 }
 
 function _ui_quickadd_caret(qa) {
@@ -389,17 +419,18 @@ function _ui_quickadd_caret(qa) {
     qa.active = 0;
     if (!qa.items.length) return _ui_quickadd_menu_close(qa);
     qa.menuKey = key;
-    _ui_quickadd_menu_render(qa);
+    _ui_quickadd_menu_render(qa, ctx.query);
   }
   qa.ctx = ctx;
   _ui_quickadd_place(qa, qa.$menu, _ui_quickadd_text_x(qa, ctx.start));
 }
 
-function _ui_quickadd_menu_render(qa) {
+function _ui_quickadd_menu_render(qa, query) {
   _ui_quickadd_help(qa, false);
   qa.$menu.empty().addClass('open');
   qa.items.forEach((item, i) => {
-    const $row = $('<div class="quickadd-item" role="option"></div>')
+    const $row = $('<div class="quickadd-item suggest-row" role="option"></div>')
+      .attr({ id: qa.$menu[0].id + '-' + i, 'aria-selected': String(i == qa.active) })
       .toggleClass('active', i == qa.active)
       .on('click', () => _ui_quickadd_accept(qa, i))
       .appendTo(qa.$menu);
@@ -407,11 +438,15 @@ function _ui_quickadd_menu_render(qa) {
       $row.addClass('quickadd-item-new')
         .append('<i class="fa-solid fa-plus"></i>', document.createTextNode(' New project '), $('<b>').text(item.name));
     else
-      $row.append(project_create_chip(item.name));
+      $row.append(ui_suggest_swatch(back.data.projects[item.name].color), ui_suggest_label(item.name, query));
   });
+  qa.input.setAttribute('aria-expanded', 'true');
+  qa.input.setAttribute('aria-activedescendant', qa.$menu[0].id + '-' + qa.active);
 }
 
 function _ui_quickadd_menu_close(qa) {
+  qa.input.setAttribute('aria-expanded', 'false');
+  qa.input.removeAttribute('aria-activedescendant');
   qa.$menu.removeClass('open');
   qa.menuKey = null;
   qa.ctx = null;
@@ -421,7 +456,8 @@ function _ui_quickadd_accept(qa, i) {
   const { input, ctx } = qa, item = qa.items[i];
   if (!ctx || !item) return;
   const spaced = /^\s/.test(input.value.slice(ctx.end));
-  input.setRangeText('#' + item.name + (spaced ? '' : ' '), ctx.start, ctx.end, 'end');
+  const name = /[\s"'\\]/.test(item.name) ? '"' + item.name.replace(/["\\]/g, '\\$&') + '"' : item.name;
+  input.setRangeText('#' + name + (spaced ? '' : ' '), ctx.start, ctx.end, 'end');
   if (spaced) input.setSelectionRange(input.selectionEnd + 1, input.selectionEnd + 1);
   _ui_quickadd_menu_close(qa);
   input.focus();
@@ -432,15 +468,23 @@ function _ui_quickadd_keydown(qa, e) {
   if (e.target !== qa.input || e.isComposing) return;
   const menuOpen = qa.$menu.hasClass('open');
 
-  if (menuOpen && (e.key == 'ArrowDown' || e.key == 'ArrowUp')) {
-    const n = qa.items.length;
-    qa.active = (qa.active + (e.key == 'ArrowDown' ? 1 : n - 1)) % n;
-    qa.$menu.children().removeClass('active').eq(qa.active).addClass('active');
-  } else if (menuOpen && (e.key == 'Enter' || (e.key == 'Tab' && !e.shiftKey))) {
-    _ui_quickadd_accept(qa, qa.active);
-  } else if (menuOpen && e.key == 'Escape') {
-    qa.dismissed = qa.ctx.start;
-    _ui_quickadd_menu_close(qa);
+  if (menuOpen) {
+    ui_suggest_key(e, {
+      length: qa.items.length, active: qa.active,
+      select(index) {
+        qa.active = index;
+        const row = qa.$menu.children().removeClass('active').attr('aria-selected', 'false').eq(index);
+        row.addClass('active').attr('aria-selected', 'true');
+        qa.input.setAttribute('aria-activedescendant', row[0].id);
+        row[0].scrollIntoView({ block: 'nearest' });
+      },
+      accept: index => _ui_quickadd_accept(qa, index),
+      close() {
+        qa.dismissed = qa.ctx.start;
+        _ui_quickadd_menu_close(qa);
+      },
+    });
+    return;
   } else if (e.key == 'Escape' && qa.wrapper.classList.contains('quickadd-help-open')) {
     _ui_quickadd_help(qa, false);
   } else {
@@ -451,6 +495,7 @@ function _ui_quickadd_keydown(qa, e) {
 }
 
 function _ui_quickadd_help(qa, open) {
+  qa.$help.attr('aria-expanded', String(open));
   qa.wrapper.classList.toggle('quickadd-help-open', open);
   if (!open) return;
   _ui_quickadd_menu_close(qa);

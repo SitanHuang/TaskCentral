@@ -1,0 +1,609 @@
+:root {
+  font-size: 18px;
+
+  --card-shadow: 0 2px 2px 0 rgb(0 0 0 / 14%), 0 3px 1px -2px rgb(0 0 0 / 12%), 0 1px 5px 0 rgb(0 0 0 / 20%);
+
+  --mono-family: 'Roboto Mono', monospace;
+  --default-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+
+  --task-progress-bg: rgba(0, 0, 0, 0);
+  --task-progress-done-bg: rgba(0, 0, 0, 0.05);
+  --task-progress-sep-bg: rgba(0, 0, 0, 0.25);
+
+  --theme-color-error-bg: rgb(202, 60, 60);
+
+  --theme-color-red: #b71c1c;
+  --theme-color-yellow: #f57c00;
+
+  --theme-color-red-dark: #fa1c1c;
+  --theme-color-yellow-dark: #ff9529;
+
+  /* progress bars etc. */
+  accent-color: var(--app-primary-color);
+}
+
+/*
+ * Design tokens. They are declared on body rather than :root, since each theme
+ * sets its colors on body, and the surfaces and state fills are mixed from the
+ * theme's text and background colors so that every theme gets the same
+ * hierarchy without its own values.
+ */
+body {
+  /* sizes */
+  --ctl-h: 32px;          /* buttons, inputs, selects and segmented controls */
+  --ctl-h-sm: 28px;       /* toggle chips, and controls set in a smaller font */
+  --radius-ctl: 4px;      /* controls, chips and tags */
+  --radius-card: 6px;     /* cards and grouped lists */
+  --radius-overlay: 8px;  /* modals and menus */
+
+  /* surfaces: the page sits below the lists, and section headers between them */
+  --surface-sunken: color-mix(in srgb, var(--text-color) 6%, var(--body-bg));
+  --surface-header: color-mix(in srgb, var(--text-color) 3%, var(--body-bg));
+  --surface-overlay: light-dark(var(--body-bg), color-mix(in srgb, var(--text-color) 7%, var(--body-bg)));
+  --hairline: color-mix(in srgb, var(--text-color) 13%, transparent);
+
+  /* states, as translucent layers of the text or accent color */
+  --hover-fill: color-mix(in srgb, var(--text-color) 7%, transparent);
+  --active-fill: color-mix(in srgb, var(--text-color) 14%, transparent);
+  --selected-bg: color-mix(in srgb, var(--app-primary-color) 14%, var(--body-bg));
+  --focus-ring: 0 0 0 2px color-mix(in srgb, var(--app-primary-color) 40%, transparent);
+
+  --ctl-border: var(--input-box-border);
+  --label-color: var(--text-sec-color);
+
+  /* the one elevation, used only by modals and menus */
+  --elev-shadow: 0 8px 24px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 12%);
+}
+
+/* small semibold label in sentence case, used above fields and lists */
+sub-title {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--label-color);
+  user-select: none;
+}
+
+.su-only {
+  display: none !important;
+}
+
+.font-mono {
+  font-family: var(--mono-family);
+}
+
+*:focus {
+  outline-color: var(--app-primary-color);
+}
+
+body {
+  overflow: hidden;
+  font-family: var(--default-family);
+  line-height: 1.6;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body, input {
+  color: rgba(0,0,0,0.87);
+}
+
+button .fa{
+  user-select: none;
+}
+
+.pad {
+  padding: 5px;
+}
+
+.pure-menu-scrollable {
+  overflow-y: auto;
+}
+
+.content-container > div {
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.date-due {
+  font-size: 0.8rem;
+  user-select: none;
+  line-height: 2em;
+  padding: 0 0.5em;
+}
+
+.datepicker {
+  position: relative;
+  user-select: none;
+  line-height: 35px;
+  cursor: pointer;
+}
+
+.datepicker > i.fa {
+  position: absolute;
+  width: 33px;
+  line-height: 33px;
+  display: block;
+  text-align: center;
+  pointer-events: none;
+  /* left: calc(50% - 32px/2); */
+}
+
+.datepicker > input[type="date"] {
+  position: absolute;
+  width: 33px;
+  height: 33px;
+  opacity: 0;
+}
+
+.datepicker > input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: transparent;
+  background: transparent;
+}
+
+project {
+  background-color: var(--project-color);
+  color: var(--project-text);
+  font-size: 0.8rem;
+  line-height: 1.7em;
+  padding: 0 0.4em;
+  margin-right: 5px;
+  border-radius: var(--radius-ctl);
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  user-select: none;
+  cursor: pointer;
+  /* prevents growing height */
+  align-self: flex-start;
+}
+
+project.removable:after {
+  content: '×';
+  color: inherit;
+  margin-left: 3px;
+}
+
+.projects:not(.show-hidden) project.hidden-project {
+  display: none;
+}
+
+.projects project.hidden-project {
+  opacity: 0.7;
+}
+
+project.hidden-project:before {
+  content: "\f070";
+  color: inherit;
+  margin-right: 3px;
+  font-family: 'Font Awesome 6 Free';
+  font-weight: 900;
+}
+
+.pure-button.flat-always {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+p.no-tasks {
+  color: #606060;
+  font-size: 1.1rem;
+  text-align: center;
+  display: block;
+}
+
+.button-primary {
+  background-color: var(--app-primary-color);
+  color: white;
+}
+
+.pure-form-aligned .pure-control-group > *:not(span:not(.textarea)):last-child,
+.pure-form-aligned .pure-control-group > input,
+#dependsOnAutoComplete,
+.pure-form-aligned .pure-control-group > select,
+.pure-form-aligned .pure-control-group > progress {
+  width: calc(100%);
+}
+
+@media screen and (min-width: 480px)  {
+  .pure-form-aligned .pure-control-group > label:first-child {
+    width: 5em;
+  }
+
+  .pure-form-aligned .pure-control-group > *:not(span:not(.textarea)):last-child,
+  .pure-form-aligned .pure-control-group > input,
+  .pure-form-aligned .pure-control-group > select,
+  .pure-form-aligned .pure-control-group > progress,
+  .pure-form-aligned .pure-control-group > .stacked-checkboxes {
+    display: inline-block;
+    width: calc(100% - 8em);
+  }
+
+  .pure-form-aligned .pure-control-group > .pure-form-message-inline {
+    padding-left: 7em;
+  }
+
+  .pure-form-aligned .pure-control-group > .pure-form-message-inline.right {
+    padding-right: 2em;
+  }
+}
+
+.pure-form-aligned .pure-control-group > .pure-form-message-inline.right {
+  width: 100% !important;
+  text-align: right;
+}
+
+.pure-form progress {
+  padding: 0;
+  font-family: inherit;
+  font-size: 100%;
+  height: 4.15em;
+  margin: 0;
+  display: inline-block;
+  vertical-align: middle;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+.modal__container {
+  max-width: min(90vw, 500px);
+  width: 100%;
+  padding: 1em;
+}
+
+.pure-form-aligned .pure-control-group .stacked-checkboxes .pure-checkbox {
+  text-align: left;
+}
+
+.filter-save-tip {
+  color: var(--text-sec-color);
+  padding: .5em;
+  display: inline-block;
+  line-height: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-align: center;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.filters-holder {
+  display: inline-block;
+  line-height: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.pure-button-group {
+  display: inline-block;
+}
+
+.filters-holder .pure-button-group {
+  margin-right: 4px;
+}
+
+.info-card {
+  border-block: 1px solid var(--hairline);
+  width: 100%;
+  margin: 0 auto 1rem auto;
+  min-height: 1px;
+  background-color: white;
+  display: block;
+  user-select: none;
+}
+
+@container editor (min-width: 480px) {
+  .info-card {
+    width: calc(100% - 10px);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    /* clip rather than hidden, which would stop sticky headers inside */
+    overflow: clip;
+  }
+}
+
+.info-card .info-action:first-child {
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(160,160,160,0.2);
+  display: flex;
+  flex-flow: row nowrap;
+}
+
+.info-card .info-action:first-child > * {
+  display: block;
+  line-height: 35px;
+  white-space: nowrap;
+}
+
+.info-card .info-action:first-child > .title {
+  flex-grow: 1;
+  overflow: hidden;
+  text-align: center;
+  font-size: 1.2rem;
+}
+
+.info-card .info-action:first-child > button,
+.info-card .info-action:first-child > i.fa {
+  width: 33px;
+  text-align: center;
+  flex: 0 0 33px;
+  cursor: pointer;
+}
+
+header.stats {
+  display: flex;
+  flex-flow: row nowrap;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(160,160,160,0.2);
+}
+
+header.stats stat {
+  display: block;
+  flex-grow: 1;
+}
+
+.stats stat {
+  text-align: center;
+  border-right: 1px solid #e3e3e3;
+  font-family: var(--mono-family);
+}
+
+.stats stat:last-of-type {
+  border: 0;
+}
+
+.stats stat strong {
+  text-transform: capitalize;
+  font-weight: bolder;
+  display: block;
+  margin: 0.5em 0;
+}
+
+.stats stat span.explanation {
+  color: grey;
+  display: block;
+  font-family: var(--default-family);
+  padding: 0 0.5em;
+}
+
+#modal-filter label.pure-checkbox {
+  width: 100%;
+}
+
+
+#modal-ui-dialog.wide .modal__container {
+  max-width: min(90vw, 1024px);
+}
+
+#modal-ui-dialog main.modal__content.text {
+  margin: 1rem 0.5rem;
+  white-space: pre-wrap;
+}
+#modal-ui-dialog main.modal__content.input {
+  margin: 0 0.5rem 1rem;
+}
+
+input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+input:invalid {
+  color: var(--theme-color-red);
+}
+
+.center-content {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+code {
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+body:not(.proMode) *[data-tooltip] span,
+.help-tooltip {
+  border-bottom: 1px dashed var(--text-sec-color);
+  cursor: pointer;
+}
+
+body:not(.proMode) *[data-tooltip] span:hover,
+.help-tooltip:hover {
+  border-bottom-style: solid;
+  border-bottom-color: var(--text-color);
+}
+
+body.proMode .proMode-hide {
+  display: none !important;
+}
+
+body.proMode input::placeholder {
+  color: transparent;
+}
+
+/* Firefox & others (non-webkit) */
+body:not(.chrome) * {
+  scrollbar-color: var(--app-primary-color) transparent;
+}
+
+
+/* excluding all touchscreen devices */
+@media (pointer: fine) {
+  body.chrome *::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+  }
+
+  body.chrome *::-webkit-scrollbar-track {
+    border-radius: 8px;
+  }
+
+  body.chrome *::-webkit-scrollbar-thumb {
+    height: 56px;
+    border-radius: 8px;
+    border: 4px solid transparent;
+    background-clip: content-box;
+    background-color: var(--app-primary-color);
+  }
+}
+
+.pure-checkbox {
+  user-select: none;
+}
+
+.pure-form legend {
+  font-weight: bold;
+}
+
+.progress-num-input input[type="range"] {
+  width: calc(100% - 2.8em);
+}
+
+.progress-num-input .pure-button {
+  width: 2.5em;
+  height: 2em;
+  line-height: calc(2em - 2px);
+  vertical-align: top;
+  text-align: center;
+  padding: 0;
+  font-family: var(--mono-family);
+}
+
+/* ---------- controls ---------- */
+
+/*
+ * Buttons, inputs and selects share one height, radius and focus ring. Hover
+ * and press states are layers of the text color over the control's own fill,
+ * so that they look the same in every theme and on primary buttons.
+ */
+
+.pure-button,
+.modal__btn {
+  line-height: calc(var(--ctl-h) - 2px);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-ctl);
+  font-size: 100%;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+input.pure-button,
+.modal__btn {
+  height: var(--ctl-h);
+}
+
+.pure-button:focus {
+  background-image: none;
+}
+
+.pure-button:hover,
+.modal__btn:hover {
+  background-image: linear-gradient(var(--hover-fill), var(--hover-fill));
+}
+
+.pure-button:active,
+.modal__btn:active {
+  box-shadow: none;
+  background-image: linear-gradient(var(--active-fill), var(--active-fill));
+}
+
+.pure-button:focus-visible,
+.modal__btn:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+
+/* micromodal scales its buttons on hover and focus */
+.modal__btn:hover,
+.modal__btn:focus {
+  transform: none;
+}
+
+.pure-button-group .pure-button {
+  border-radius: 0;
+  border-right-color: var(--hairline);
+}
+
+.pure-button-group .pure-button:first-child {
+  border-radius: var(--radius-ctl) 0 0 var(--radius-ctl);
+}
+
+.pure-button-group .pure-button:last-child {
+  border-radius: 0 var(--radius-ctl) var(--radius-ctl) 0;
+}
+
+.pure-button-group .pure-button:only-child {
+  border-radius: var(--radius-ctl);
+}
+
+.pure-form input:is([type=date], [type=datetime-local], [type=datetime], [type=email],
+  [type=month], [type=number], [type=password], [type=search], [type=tel], [type=text],
+  [type=time], [type=url], [type=week], :not([type])),
+.pure-form select {
+  height: var(--ctl-h);
+  padding: 0 0.6em;
+  border-radius: var(--radius-ctl);
+}
+
+.pure-form textarea,
+textarea {
+  border-radius: var(--radius-ctl);
+}
+
+.pure-form :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea):focus,
+textarea:focus {
+  outline: 0;
+  border-color: var(--app-primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+/* forms set in a smaller font use the small control height */
+.trackers-list .form-controls {
+  --ctl-h: var(--ctl-h-sm);
+}
+
+/* ---------- overlays: the one elevated layer ---------- */
+
+.modal__overlay {
+  background: rgb(0 0 0 / 45%);
+}
+
+.modal__container {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--elev-shadow);
+}
+
+.modal__header .modal__close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-ctl);
+  color: inherit;
+}
+
+.modal__header .modal__close:hover {
+  background-color: var(--hover-fill);
+}
+
+.modal__header .modal__close:focus:not(:focus-visible) {
+  outline: 0;
+}

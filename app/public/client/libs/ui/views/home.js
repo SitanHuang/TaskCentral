@@ -47,7 +47,7 @@ function ui_menu_select_home(_resetForm) {
   _home_project_search_input.onkeyup = () => { _home_project_search_input.onchange() };
   _home_project_search_input.onchange = () => {
     try {
-      const search = fzy_compile(_home_project_search_input.value || '*');
+      const matches = project_choice_matcher(_home_project_search_input.value);
 
       if (back.data._tele && _home_project_search_input.value.length) {
         back.data._tele._home_glob = new Date().getTime();
@@ -56,7 +56,7 @@ function ui_menu_select_home(_resetForm) {
       }
 
       _home_addForm.find('.projects project').each(function () {
-        this.style.display = this.innerText.match(search) ? '' : 'none';
+        this.style.display = matches(this.innerText) ? '' : 'none';
       });
 
       _home_project_search_input.setCustomValidity("");
@@ -71,27 +71,7 @@ function ui_menu_select_home(_resetForm) {
     }, 2);
   }
 
-  ['weight', 'priority'].forEach(x => {
-    const input = _home_addForm.find('input[name=' + x + ']');
-    const btn = _home_addForm.find('.progress-num-input[name=' + x + '] .pure-button');
 
-    input[0].onchange = (_) => {
-      btn.text(input.val());
-    };
-
-    btn.text(input.val())[0].onclick = async (_) => {
-        let val = await ui_prompt(
-          `Change ${x} (0-100):`, input.val(),
-          { input: "number", min: 0, max: 100, valMinMax: true }
-        );
-
-        if (val && val >= 0 && val <= 100) {
-          input.val(val);
-          btn.text(input.val());
-          ui_home_add_input_focus();
-        }
-      }
-  });
 }
 
 // =========================================
@@ -193,7 +173,6 @@ function _ui_home_project_raise_modal(onsubmit, oldname) {
   $modal.removeClass(oldname ? 'new-proj' : 'update-proj');
   $modal.addClass(oldname ? 'update-proj' : 'new-proj');
   _home_proj_form = $modal.find('form')[0];
-  $modal.find('*[data-micromodal-close]').attr('onclick', 'MicroModal.close("modal-home-new-proj")');
   $modal.find('form button[type=submit]').attr('onclick', onsubmit + ';return false');
   $modal.find('input').val('');
   $modal.find('input[name=color]').val(randomColor());
@@ -762,7 +741,7 @@ function _ui_home_gen_task_row(task) {
       <i title="Mark as complete." class="fa fa-check"></i>
       <i title="The task is hidden." class="fa fa-eye-slash" style="opacity: 0.5"></i>
       <i title="The task is a recurring task template." class="fa fa-redo-alt" style="opacity: 0.5"></i>
-      <i title="Stream: an ongoing task for tracking time. Right-click the row to toggle." class="fa fa-infinity"></i>
+      <i title="Ongoing task for tracking time." class="fa fa-infinity"></i>
       <i title="The task is blocked." class="fa fa-lock" style="opacity: 0.5"></i>
   `);
 

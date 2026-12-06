@@ -80,7 +80,6 @@
 }
 
 /* autocomplete menu and cheat sheet */
-.quickadd .quickadd-menu,
 .quickadd .quickadd-sheet {
   display: none;
   position: absolute;
@@ -102,37 +101,14 @@
 }
 
 .quickadd .quickadd-menu {
+  display: none;
+  position: absolute;
+  z-index: 30;
   width: max-content;
-  min-width: 200px;
-  max-width: min(360px, calc(100vw - 16px));
-  padding: 4px 0;
-  white-space: nowrap;
+  min-width: min(200px, calc(100vw - 16px));
+  max-width: min(430px, calc(100vw - 16px));
 }
-
-.quickadd .quickadd-item {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 8px;
-  cursor: pointer;
-}
-
-.quickadd .quickadd-item:hover {
-  background-color: var(--hover-fill);
-}
-
-.quickadd .quickadd-item.active {
-  background-color: var(--selected-bg);
-}
-
-.quickadd .quickadd-item project {
-  max-width: 100%;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  align-self: center;
-}
+.quickadd .quickadd-menu.open { display: block; }
 
 .quickadd .quickadd-item-new {
   color: var(--text-sec-color);

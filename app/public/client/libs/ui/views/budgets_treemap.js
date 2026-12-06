@@ -29,6 +29,7 @@ async function _ui_trackers_treemap_filter_callback(query) {
   const to = query.to;
 
   const projectSums = new Map();
+  const projectNodes = new Set();
   let rootVal = 0;
 
   for (const task of tasks) {
@@ -70,6 +71,7 @@ async function _ui_trackers_treemap_filter_callback(query) {
     for (const currentLevel of levels) { // from top to bottom, left to right
       const currentPath = parentPath + currentLevel;
 
+      if (currentPath != taskPath) projectNodes.add(currentPath);
       projectSums.set(currentPath, (projectSums.get(currentPath) || 0) + taskSum);
 
       parentPath = currentPath + ".";
@@ -82,36 +84,22 @@ async function _ui_trackers_treemap_filter_callback(query) {
   const parents = ["", "Query"];
   const values = [ rootVal / 1000 / 60 / 60, rootVal / 1000 / 60 / 60 ];
   const colors = ["", ""];
+  const projectColor = project_display_palette();
   const text = ["", "Root"];
 
   for (const [key, value] of projectSums) {
     const split = key.split('.');
+    const parent = split.slice(0, -1).join('.');
 
     labels.push(key);
-    parents.push(split.slice(0, -1).join('.') || "Root");
+    parents.push(parent || "Root");
     values.push(value / 1000 / 60 / 60); // to hour
 
-    text.push(
-      back.data.projects[key] ?
-        split[split.length - 1] :
-        `"${split[split.length - 1]}"` // is just a task
-    );
-
-    let color = back.data.projects.default.color;
-
-    let currentSplit = split;
-    while (currentSplit.length >= 1) {
-      let proj = back.data.projects[currentSplit.join(".")];
-
-      if (proj) {
-        color = proj.color;
-        break;
-      }
-
-      currentSplit = currentSplit.slice(0, -1);
-    }
-
-    colors.push(color);
+    const isProject = projectNodes.has(key);
+    const project = isProject ? key : parent;
+    const name = split[split.length - 1];
+    text.push(isProject ? name : `"${name}"`);
+    colors.push(projectColor(project == 'No Project' ? null : project));
   }
 
   Plotly.react(

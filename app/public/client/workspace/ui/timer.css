@@ -1,0 +1,134 @@
+#status-timer {
+  display: flex;
+  align-self: stretch;
+  max-width: min(42vw, 28rem);
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+  background: var(--app-primary-color);
+  color: var(--timer-foreground);
+}
+
+#status-timer[hidden], #timer-container [hidden] { display: none; }
+
+#status-timer button, #timer-container button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#status-timer button { padding: 0 6px; }
+#status-timer .timer-open { min-width: 0; }
+#home-list .home-session-time {
+  flex: none;
+  align-self: center;
+  min-inline-size: 7ch;
+  margin-inline-end: 6px;
+  padding-inline: 2px 6px;
+  border-inline-end: 1px solid var(--chrome-border);
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-align: end;
+}
+.home task.completed .home-track { display: none; }
+#status-timer .timer-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#status-timer .timer-elapsed { font-variant-numeric: tabular-nums; }
+#status-timer .timer-stop { flex: none; min-width: 28px; border-inline-start: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
+
+#status-timer button:hover { box-shadow: inset 0 -2px currentColor; }
+#status-timer button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+#timer-container button:hover { background: var(--hover-fill); }
+#timer-container button:focus-visible {
+  outline: 2px solid var(--workbench-focus, var(--app-primary-color));
+  outline-offset: -2px;
+}
+
+#timer-container {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  border: 0;
+  color: var(--text-color);
+  background: var(--body-bg);
+  font: inherit;
+}
+
+#timer-container[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+}
+
+#timer-container header, #timer-container footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#timer-container header {
+  justify-content: space-between;
+  color: var(--text-sec-color);
+  font-size: .875rem;
+}
+#timer-container footer { justify-content: center; }
+#timer-container button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--panel-radius, 4px);
+}
+#timer-container .pomodoro-btn[aria-pressed="true"] { background: var(--selected-bg); }
+#timer-container .timer-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overflow: auto;
+  text-align: center;
+}
+#timer-container h2 {
+  margin: 0;
+  max-width: min(34ch, 100%);
+  overflow-wrap: anywhere;
+  font-size: clamp(1.25rem, 4vw, 2.5rem);
+  font-weight: 500;
+}
+#timer-container .timer-next { margin: 6px 0 0; color: var(--text-sec-color); }
+#timer-container .focus-elapsed, #timer-container .pomodoro-clock {
+  font-family: var(--mono-family);
+  font-variant-numeric: tabular-nums;
+}
+#timer-container .focus-elapsed { margin-top: .25em; font-size: clamp(2rem, 8vw, 5rem); }
+#timer-container .pomodoro-clock { font-size: 1.5rem; color: var(--text-sec-color); }
+#timer-container .pomodoro-progress {
+  width: min(80%, 18rem);
+  height: 4px;
+  margin-top: 16px;
+  background: var(--chrome-border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+#timer-container .bar { height: 100%; background: var(--app-primary-color); }
+
+@media (max-width: 760px) {
+  body:has(#status-timer:not([hidden])) { --status-height: 44px; }
+  .bottom-bar:has(#status-timer:not([hidden])) #quota-status { display: none; }
+  #status-timer { max-width: calc(100% - 35px); }
+  #status-timer .timer-stop { min-width: 44px; }
+}

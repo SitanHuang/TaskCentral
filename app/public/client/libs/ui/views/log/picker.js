@@ -70,7 +70,7 @@ class LogTaskPicker extends View {
 
     return tasks.map((task, i) => html`
       <li class="${i == sel ? 'sel' : ''}" data-action="pick" data-arg="${task.id}">
-        <i style="background: ${back.data.projects[task.project || 'default']?.color}"></i>
+        <i style="background: ${project_display_color(task.project)}"></i>
         <span>${task.name}</span>
         <small>${task.project || ''}</small>
       </li>`);

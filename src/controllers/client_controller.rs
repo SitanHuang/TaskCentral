@@ -66,11 +66,28 @@ pub struct DataRecoveryQuery {
 }
 
 impl ClientController {
-    #[inline(always)]
-    async fn index() -> Result<impl IntoResponse, StatusCode> {
+    async fn index(
+        State(state): State<SharedState>,
+        UserContextExtractor(ucontext): UserContextExtractor,
+    ) -> Result<impl IntoResponse, StatusCode> {
+        #[derive(Deserialize)]
+        struct Account { settings: Option<Settings> }
+
+        #[derive(Deserialize)]
+        struct Settings { workspace: Option<bool> }
+
+        // Serde skips the task records and other fields while reading the preference.
+        let workspace = match tokio::fs::read(&ucontext.su_data_path_app).await {
+            Ok(bytes) => serde_json::from_slice::<Account>(&bytes).ok()
+                .and_then(|account| account.settings?.workspace)
+                .unwrap_or(false),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => false,
+            Err(_) => return Err(StatusCode::INTERNAL_SERVER_ERROR),
+        };
+        let template = if workspace { "workspace" } else { "index" };
         send_file::serve_file(
-            "app/views/client/index.html",
-            "public, must-revalidate, max-age=120"
+            &format!("{}/views/client/{template}.html", state.app_root),
+            "private, no-store"
         ).await
     }
 

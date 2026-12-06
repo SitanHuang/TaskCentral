@@ -1,0 +1,20 @@
+.content-container > .forecast, .forecast-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.forecast > header > .actions {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.forecast-container {
+  flex: 1;
+  padding: 0 8px 8px;
+}
+
+#forecastGraph {
+  min-height: 160px;
+  flex: 1 1 0;
+  overflow: hidden;
+}

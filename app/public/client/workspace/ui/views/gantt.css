@@ -1,0 +1,172 @@
+body {
+  --gantt-bg: white;
+  --gantt-border-color: #e3e3e3;
+}
+
+.content-container .gantt {
+  background-color: #fafafa;
+}
+
+.gantt header .actions {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+gantt-container {
+  width: 100%;
+  overflow-y: auto;
+  display: block;
+  user-select: none;
+
+  --today-indicator-color: red;
+}
+
+gantt-graph {
+  position: relative;
+  display: block;
+  background: white;
+  min-width: 100%;
+  min-height: var(--gantt-day-width);
+  border-bottom: 1px solid #e3e3e3;
+  background-image: repeating-linear-gradient(
+          90deg,
+          var(--gantt-border-color), /* starting at pixel 0 */
+          var(--gantt-border-color) 1px, /* White, continuing to pixel 1 */
+          var(--gantt-bg) 1px, /* Transparent beginning at pixel 1 */
+          var(--gantt-bg) var(--gantt-day-width) /* Transparent ending at pixel 40 (39 + 1) */
+        );
+
+  --period-height: calc(var(--gantt-day-width) * 0.75);
+}
+
+gantt-graph depends {
+  position: absolute;
+  overflow: hidden;
+  white-space: nowrap;
+  height: calc(var(--period-height) * 0.35);
+  z-index: 6;
+  pointer-events: none;
+  border-radius: calc(var(--period-height) * 0.35 / 2);
+  background-color: var(--text-sec-color);
+}
+
+gantt-graph:not(.show-dependencies) depends:not(.hover) {
+  display: none;
+}
+
+gantt-graph depends.vertical {
+  width: calc(var(--period-height) * 0.35);
+}
+
+gantt-graph period {
+  position: absolute;
+  overflow: hidden;
+  white-space: nowrap;
+  height: var(--period-height);
+  line-height: var(--period-height);
+  display: block;
+  text-align: center;
+  z-index: 10;
+  cursor: pointer;
+}
+
+gantt-graph period.completed,
+gantt-graph depends.completed {
+  opacity: 0.3;
+}
+
+gantt-graph period.overlay {
+  overflow: visible;
+  color: rgba(0, 0, 0, 0.87);
+  z-index: 5;
+}
+
+gantt-graph period.overlay span {
+  background: white;
+}
+
+gantt-graph period.start-round {
+  border-top-left-radius: calc(var(--gantt-day-width)/2);
+  border-bottom-left-radius: calc(var(--gantt-day-width)/2);
+}
+gantt-graph period.end-round {
+  border-top-right-radius: calc(var(--gantt-day-width)/2);
+  border-bottom-right-radius: calc(var(--gantt-day-width)/2);
+}
+
+gantt-graph period span {
+  display: inline-block;
+  text-align: center;
+}
+
+gantt-graph period,
+gantt-graph depends,
+gantt-graph depends:before {
+  transition-property: box-shadow, filter, transform, background-color, width, height;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
+
+gantt-graph period.hover:not(.overlay) {
+  z-index: 21;
+  box-shadow: var(--card-shadow);
+  transform: scale(1.01);
+}
+gantt-graph period.hover.overlay {
+  z-index: 16;
+  transform: scale(1.02);
+}
+gantt-graph depends.hover {
+  z-index: 17;
+  background-color: var(--proj-color);
+  filter: drop-shadow(5px 0px 5px rgba(0, 0, 0, 0.2));
+  /* height: calc(var(--period-height) * 0.25); */
+}
+
+gantt-graph depends.vertical.hover {
+  /* width: calc(var(--period-height) * 0.25); */
+}
+
+gantt-graph today {
+  z-index: 50;
+  height: 100%;
+  background: var(--today-indicator-color);
+  width: 2px;
+  display: block;
+  position: absolute;
+  top: 0;
+  box-shadow: var(--card-shadow);
+}
+
+gantt-header {
+  display: block;
+  position: relative;
+  background: white;
+  min-width: 100%;
+  height: calc(3 * var(--header-row-height) + 1px);
+  border-top: 1px solid #e3e3e3;
+  overflow: hidden;
+  white-space: nowrap;
+
+  --header-row-height: 1.8em;
+}
+
+gantt-header date {
+  text-align: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: var(--header-row-height);
+  height: var(--header-row-height);
+  border-bottom: 1px solid #e3e3e3;
+  border-right: 1px solid #e3e3e3;
+  box-sizing: border-box;
+  background: white;
+}
+
+gantt-header date.today {
+  background: var(--today-indicator-color);
+  color: white;
+  border-color: var(--today-indicator-color) !important;
+  box-shadow: var(--card-shadow);
+}

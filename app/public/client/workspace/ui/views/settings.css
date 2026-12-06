@@ -1,0 +1,34 @@
+@container editor (min-width: 480px) {
+  .settings .pure-form-aligned .pure-control-group > .stacked-checkboxes > label {
+    width: 100%;
+  }
+}
+
+.settings .markdown-toolbar-setting {
+  padding-left: 1.5em;
+}
+
+.settings-layout { height: 100%; }
+
+.settings-pages {
+  height: 100%;
+  padding: 16px clamp(12px, 3cqi, 40px);
+  overflow-y: auto;
+}
+
+.settings-pages h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.settings-pages h3 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+
+.settings-pages .user-form { max-width: 700px; }
+
+@container editor (max-width: 650px) {
+  .settings-pages { padding: 10px 14px; }
+}

@@ -6,154 +6,116 @@ function Backend() {
   // prevent root from accidentally changing other ppl's data
   this.allowWriteOnSu = false;
 
-  let fail = function (jqXHR, textStatus, errorThrown) {
-    alert(`Sync failed - （${textStatus}: ${errorThrown}）`);
-    window.location.href = 'about:blank';
+  const accountQuery = switchUser ? `?su=${switchUser}` : '';
+  const datedQuery = () => '?y=' + Date.now() + (switchUser ? `&su=${switchUser}` : '');
+  const changed = new Error('The account changed elsewhere. Reload this page before saving.');
+  const readOnly = () => that.su && !that.allowWriteOnSu;
+  let ready, upload, interfaceSave;
+
+  function syncFailed(error) {
+    if (error == changed) {
+      alert("Remote file changed since last sync! Reloading page for ya...");
+      window.onbeforeunload = null;
+      location.reload();
+    } else {
+      alert('Sync failed - ' + (error.statusText || error.message || error));
+      window.location.href = 'about:blank';
+    }
   }
 
   this.data = null;
-  this.dirty = false; // can be set by app
-  this.uploading = false; // only set by back.update()
-
+  this.dirty = false;
+  this.uploading = false;
   this.user = null;
+  this.mtime = null;
 
-  this.mtime = null; // last retrieved mtime from server, in string
+  this.update_mtime = () => $.post('mtime' + datedQuery());
 
-  // should only be called once
+  async function load() {
+    that.user = JSON.parse(await $.post('user/info' + accountQuery));
+    const url = 'storage/data' + datedQuery();
+    const bytes = await $.get(url);
+    try {
+      that.data = JSON.parse(bytes);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      that.data = JSON.parse(await $.get(url + '&dat_recov=true'));
+    }
+    that.mtime = await that.update_mtime();
+    data_init_default();
+    window.onfocus = throttle(async () => {
+      if (that.uploading) return;
+      const local = that.mtime;
+      try {
+        const remote = await that.update_mtime();
+        if (!that.uploading && that.mtime == local && remote != local) syncFailed(changed);
+      } catch (error) {
+        syncFailed(error);
+      }
+    }, 1000);
+  }
+
   this.init = function () {
-    console.log('Retreiving data');
-    let promise = new Promise(function (resolve, reject) {
-      $.post('user/info' + (switchUser ? `?su=${switchUser}` : '')).fail(fail).done(function (user_data) {
-        that.user = JSON.parse(user_data);
-
-        function finishGet() {
-          that.update_mtime().catch(fail).then(
-            function (mtime) {
-              that.mtime = mtime;
-              data_init_default();
-
-              window.onfocus = throttle(() => {
-                that.update_mtime().catch(fail).then(
-                  function (mtime) {
-                    if (that.mtime != mtime) {
-                      alert("Remote file changed since last sync! Reloading page for ya...");
-
-                      window.onbeforeunload = null;
-
-                      if (isFirefox())
-                        location.href = "";
-                      else
-                        location.reload(); // force reload not needed
-
-                      reject();
-                      return;
-                    }
-                  }
-                );
-              }, 1000);
-            }
-          );
-        }
-
-        let tryGetData;
-
-        tryGetData = function (dat_recov) {
-          $.get(
-            'storage/data?y=' + new Date().getTime() +
-            (switchUser ? `&su=${switchUser}` : '') +
-            (dat_recov ? `&dat_recov=true` : '')
-          ).fail(fail).done(
-            function (data) {
-              try {
-                that.data = JSON.parse(data);
-                finishGet();
-                resolve();
-              } catch (e) {
-                if (!dat_recov) {
-                  tryGetData(true);
-                } else {
-                  fail(null, e.message, e);
-                }
-              }
-            })
-        }
-
-        tryGetData();
-      });
-    });
-    return promise;
+    if (!ready) ready = load().catch(error => { syncFailed(error); throw error; });
+    return ready;
   };
 
-  this.update_mtime = function () {
-    let promise = new Promise(function (resolve, reject) {
-      $.post('mtime?y=' + new Date().getTime() + (switchUser ? `&su=${switchUser}` : '')).fail(fail).done(
-        function (mtime) {
-          console.debug('local mtime:server mtime = ' + that.mtime + ':' + mtime);
-          resolve(mtime);
-        }
-      );
+  async function write(workspace) {
+    if (that.mtime != await that.update_mtime()) throw changed;
+    if (readOnly()) throw new Error('This account is read-only.');
+
+    // Stage an interface choice in the upload until the server confirms it.
+    const data = workspace === undefined ? that.data : {
+      ...that.data, settings: { ...that.data.settings, workspace },
+    };
+    const file = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const form = new FormData();
+    form.append('file', file, 'data.json');
+    if (switchUser) form.append('su', switchUser);
+
+    // Edits made after this snapshot will be sent in the following upload.
+    const hadEdits = that.dirty;
+    that.dirty = false;
+    try {
+      const response = JSON.parse(await $.ajax({
+        type: 'POST', url: 'overwrite' + accountQuery, data: form,
+        processData: false, contentType: false,
+      }));
+      if (response.status != 'ok') throw new Error(response.msg);
+      that.user.quota = response.quota ?? that.user.quota;
+      that.user.size = response.size ?? that.user.size;
+      that.mtime = await that.update_mtime();
+      if (workspace !== undefined) that.data.settings.workspace = workspace;
+    } catch (error) {
+      if (hadEdits) that.dirty = true;
+      throw error;
+    }
+  }
+
+  function startUpload(workspace) {
+    that.uploading = true;
+    upload = write(workspace).finally(() => {
+      that.uploading = false;
+      upload = null;
     });
-    return promise;
+    return upload;
   }
 
   this.update = function () {
-    if (that.su && !that.allowWriteOnSu) return;
+    if (readOnly()) return;
+    return interfaceSave || upload || startUpload();
+  };
 
-    that.dirty = false;
-
-    if (that.uploading) return; // only 1 upload at a time
-
-    that.uploading = true;
-
-    console.log('Sending data');
-
-    let promise = new Promise(function (resolve, reject) {
-      that.update_mtime().catch(fail).then(function (mtime) {
-        if (that.mtime != mtime) {
-          alert("Remote file changed since last sync! Reloading page for ya...");
-
-          window.onbeforeunload = null;
-
-          location.reload(); // force reload not needed
-
-          reject();
-          return;
-        }
-
-        let st = JSON.stringify(that.data);
-        let blob = new Blob([st], { type: 'application/json' });
-        let file = new File([ blob ], 'data.json');
-        let fd = new FormData();
-        fd.append('file', file, 'data.json');
-        if (switchUser)
-          fd.append('su', switchUser);
-
-        $.ajax({
-            type: "POST",
-            url: 'overwrite' + (switchUser ? `?su=${switchUser}` : ''),
-            data: fd,
-            processData: false,
-            contentType: false
-        }).fail(fail).done(function (response) {
-          response = JSON.parse(response);
-          if (response.status != "ok") {
-            fail(null, "msg", response.msg);
-            return;
-          }
-
-          that.user.quota = response.quota || that.user.quota;
-          that.user.size = response.size || that.user.size;
-
-          that.update_mtime().catch(fail).then(function (mtime2) {
-            that.mtime = mtime2;
-            that.uploading = false;
-            resolve();
-          });
-        });
-      });
-    });
-
-    return promise;
+  this.save_interface = function (workspace) {
+    if (readOnly()) return Promise.reject(new Error('This account is read-only.'));
+    if (interfaceSave) return interfaceSave.then(() => that.save_interface(workspace));
+    interfaceSave = (async () => {
+      await that.init();
+      if (upload) await upload;
+      await startUpload(workspace);
+      while (that.dirty) await startUpload();
+    })().finally(() => { interfaceSave = null; });
+    return interfaceSave;
   };
 
   this.monitorID = -1;
@@ -161,8 +123,8 @@ function Backend() {
     that.monitorID = setInterval(function() {
       ui_update_sync_status();
 
-      if (that.dirty)
-        that.update(); // update itself checks for 1 update at a time
+      if (that.dirty && !upload && !interfaceSave && !readOnly())
+        that.update().catch(error => { if (!interfaceSave) syncFailed(error); });
     }, 200); // check for sync every interval
     console.log('Started monitoring service.');
   };

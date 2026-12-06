@@ -1,0 +1,238 @@
+
+.trackers > tracker.template {
+  display: none;
+}
+
+.trackers-list tracker .title input {
+  display: block;
+
+  margin: 0 auto;
+
+  width: 100%;
+  max-width: 100%;
+  height: 2.2rem;
+
+  font-size: 1.2rem;
+
+  box-shadow: none;
+}
+
+.trackers-list tracker,
+.trackers-list tracker > .info-action {
+  background-color: var(--body-bg);
+  transition: background-color 1.2s cubic-bezier(.28, .84, .52, .97);
+}
+.trackers-list tracker.blinked,
+.trackers-list tracker.blinked > .info-action {
+  background-color: var(--task-progress-done-bg);
+  transition: none;
+}
+
+.trackers-list tracker .info-action:first-child {
+  padding: 6px 4px;
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+.trackers-list tracker .info-action:first-child i.fa {
+  width: 45px;
+  text-align: center;
+  flex: 0 0 45px;
+  cursor: pointer;
+  line-height: 2.2rem;
+}
+
+.trackers-list tracker .info-action:first-child i.fa.fa-trash {
+  color: var(--theme-color-error-bg);
+}
+
+.trackers-list tracker > .content {
+  padding: 16px;
+}
+
+.trackers-list tracker .chart-con {
+  height: calc(min(200px, 70cqi));
+  overflow-y: hidden;
+}
+
+.trackers-list tracker > .content .form-controls input,
+.trackers-list tracker > .content .form-controls select {
+  width: 100%;
+  margin-bottom: 1em;
+}
+
+.trackers-list {
+  container-type: inline-size;
+  container-name: trackers-rightpane;
+  --form-control-width-lg: max(25%, 180px);
+}
+
+.trackers .trackers-summary .content {
+  overflow-x: auto;
+  container-type: inline-size;
+  container-name: trackers-summary-table;
+}
+
+.trackers .trackers-summary table tr {
+  transition: background-color 300ms ease;
+}
+
+.trackers .trackers-summary table {
+  width: 100%;
+  font-size: min(0.8rem, calc(0.8 * 16px));
+}
+
+.trackers .trackers-summary table td,
+.trackers .trackers-summary table th {
+  text-align: center;
+  padding: 0.5em;
+}
+
+.trackers .trackers-summary table td:first-child,
+.trackers .trackers-summary table th:first-child {
+  text-align: left;
+}
+
+@container trackers-summary-table (min-width: 550px) {
+  .trackers .trackers-summary table tbody td br {
+    display: none;
+  }
+}
+
+
+.trackers .trackers-summary table tbody tr {
+  cursor: pointer;
+}
+.trackers .trackers-summary table tbody td {
+  border-bottom: 1px solid var(--task-progress-sep-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trackers .trackers-summary table tbody tr:hover {
+    background-color: var(--task-hover-bg);
+  }
+}
+
+@container editor (min-width: 1150px) {
+  .trackers {
+    --trackers-summary-width: min(max(30cqi, calc(1150px - 720px)), calc(100% - 720px));
+  }
+  .trackers .trackers-summary {
+    width: var(--trackers-summary-width);
+  }
+  .trackers .trackers-summary .info-card {
+    position: sticky;
+    top: 0;
+  }
+  .trackers .trackers-list {
+    width: calc(100% - var(--trackers-summary-width));
+  }
+}
+
+@container trackers-rightpane (min-width: 720px) {
+  .trackers-list tracker > .content .form-controls label {
+    text-align: right;
+    display: block;
+    margin: 0;
+    padding: 0.4em 0.6em 0 0;
+  }
+
+  .trackers-list > * {
+    font-size: min(0.8rem, calc(0.8 * 16px));
+  }
+
+  .trackers-list tracker>.content .form-controls .label-con {
+    width: 64px;
+  }
+
+  .trackers-list tracker>.content .form-controls .input-con {
+    width: calc(100% - 64px);
+  }
+
+  .trackers-list tracker>.content .form-controls {
+    width: var(--form-control-width-lg);
+  }
+
+  .trackers-list tracker .chart-con {
+    width: calc((100% - var(--form-control-width-lg)) * 0.65);
+  }
+
+  .trackers-list tracker .chart-con:last-child {
+    width: calc((100% - var(--form-control-width-lg)) * 0.35);
+  }
+
+  .trackers-summary {
+
+  }
+}
+
+/* Time allocation by project, independent of named tracker budgets. */
+.trackers-summary .tracker-open-treemap { width: auto; gap: 5px; padding-inline: 8px; }
+.content-container > .treemap { padding: 14px clamp(12px, 2cqi, 30px) 24px; }
+.treemap [hidden], #modal-filter .pure-control-group[hidden] { display: none; }
+.treemap-tools, .treemap-period, .treemap-summary, .treemap-path,
+.treemap-scopes, .treemap-steps, #treemap-dates { display: flex; align-items: center; }
+.treemap-tools, .treemap-period, #treemap-dates { flex-wrap: wrap; gap: 8px; }
+.treemap-scopes, .treemap-steps { gap: 2px; }
+.treemap button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: var(--ctl-h);
+  padding: 3px 8px;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+.treemap button:enabled:hover { background: var(--hover-fill); }
+.treemap button:focus-visible, .treemap h2:focus-visible { outline: 2px solid var(--workbench-focus, var(--app-primary-color)); outline-offset: -2px; }
+.treemap button:disabled { color: var(--text-sec-color); opacity: .65; cursor: default; }
+.treemap-scopes { border-inline-end: 1px solid var(--chrome-border); padding-inline-end: 8px; }
+.treemap-scopes button[aria-pressed="true"] { background: var(--active-fill); border-color: var(--chrome-border); }
+.treemap-period { gap: 12px; border-bottom: 1px solid var(--hairline); padding-block: 8px; }
+.treemap-filter { max-width: 100%; }
+.treemap-filter span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(40ch, 60cqi); }
+.treemap-range { font-weight: 500; }
+#treemap-dates { padding-block: 8px; }
+#treemap-dates input { color: var(--text-color); background: var(--body-bg); border: 1px solid var(--chrome-border); padding: 4px; }
+#treemap-dates button { border-color: var(--chrome-border); }
+.treemap-path { flex-wrap: wrap; gap: 1px; margin-top: 12px; color: var(--text-sec-color); }
+.treemap-path[hidden] { display: none; }
+.treemap-path button { padding-inline: 4px; max-width: 100%; overflow-wrap: anywhere; }
+.treemap-path button + button::before { content: '›'; padding-inline-end: 4px; color: var(--text-sec-color); }
+.treemap-path button[aria-current] { color: var(--text-color); }
+.treemap-summary { gap: 12px; flex-wrap: wrap; margin-block: 4px 12px; }
+.treemap-summary h2 { margin: 0; font-size: 1.3rem; font-weight: 550; overflow-wrap: anywhere; }
+.treemap-summary span, .treemap-empty { color: var(--text-sec-color); font-size: .9rem; }
+.treemap-content { display: grid; grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr); gap: 14px; align-items: start; }
+.treemap-chart { width: 100%; height: clamp(260px, 57dvh, 630px); min-width: 0; }
+.treemap-breakdown { border-top: 1px solid var(--chrome-border); min-width: 0; }
+.treemap-breakdown button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 4ch;
+  gap: 7px;
+  width: 100%;
+  min-height: max(30px, var(--row-height));
+  text-align: right;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hairline);
+  font-variant-numeric: tabular-nums;
+}
+.treemap-breakdown button .codicon { color: var(--project-color); }
+.treemap-breakdown button > :last-child { color: var(--text-sec-color); font-size: .78rem; }
+.treemap-breakdown .treemap-name { text-align: left; overflow-wrap: anywhere; }
+@container editor (max-width: 700px) {
+  .treemap-content { grid-template-columns: minmax(0, 1fr); }
+  .treemap-chart { height: clamp(180px, 65cqi, 340px); }
+  .treemap-breakdown button { min-height: 36px; }
+  .treemap-tools { gap: 3px; }
+  .treemap-scopes { gap: 0; padding-inline-end: 4px; }
+  .treemap-scopes button { padding-inline: 6px; }
+}

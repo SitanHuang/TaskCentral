@@ -63,7 +63,7 @@ class AreasEditor extends View {
     return html`
       <header class="modal__header">
         <h2 class="modal__title">Areas</h2>
-        <button type="button" class="modal__close" data-action="close"></button>
+        <button type="button" class="modal__close" aria-label="Close" data-action="close"></button>
       </header>
       <main class="modal__content">
         <p class="pure-form-message-inline proMode-hide">

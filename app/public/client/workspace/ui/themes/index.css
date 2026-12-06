@@ -1,0 +1,260 @@
+body {
+  --text-color: rgba(0, 0, 0, 0.87);
+  --text-sec-color: #666666;
+
+  --body-bg: white;
+
+  --menu-color: #777;
+  --menu-border: 1px solid #e3e3e3;
+  --menu-hover-bg: #eee;
+  --menu-hover-color: var(--menu-color);
+  --menu-selected-bg: transparent;
+
+  --panel-sec-bg: #fafafa;
+
+  --button-color: rgba(0, 0, 0, 0.8);
+  --button-bg: #e6e6e6;
+
+  --input-box-border: #ccc;
+  --input-box-shadow: #ddd;
+  --input-disabled-color: #777;
+  --input-disabled-bg: #eee;
+
+  --task-activated-bg: #e3e3e3;
+  --task-completed-bg: var(--panel-sec-bg);
+  --task-active-bg: #dadada;
+  --task-hover-bg: #f7f7f7;
+  --task-border: #f3f3f3;
+
+  --graph-bg: var(--body-bg);
+  --graph-border-color: var(--task-border);
+
+  --log-hour-color: #70757a;
+
+  /* overrides gantt.css */
+  --gantt-bg: var(--graph-bg);
+  --gantt-border-color: var(--graph-border-color);
+}
+
+body,
+input,
+.pure-form select,
+textarea,
+.task-detail .textarea {
+  color: var(--text-color);
+  background-color: var(--body-bg);
+}
+
+.pure-form input[readonly],
+.pure-form select[readonly],
+.pure-form textarea[readonly],
+.pure-form input[disabled],
+.pure-form input[type="color"][disabled],
+.pure-form input[type="date"][disabled],
+.pure-form input[type="datetime-local"][disabled],
+.pure-form input[type="datetime"][disabled],
+.pure-form input[type="email"][disabled],
+.pure-form input[type="month"][disabled],
+.pure-form input[type="number"][disabled],
+.pure-form input[type="password"][disabled],
+.pure-form input[type="search"][disabled],
+.pure-form input[type="tel"][disabled],
+.pure-form input[type="text"][disabled],
+.pure-form input[type="time"][disabled],
+.pure-form input[type="url"][disabled],
+.pure-form input[type="week"][disabled],
+.pure-form select[disabled],
+.pure-form textarea[disabled] {
+  background-color: var(--input-disabled-bg);
+  color: var(--input-disabled-color);
+}
+
+.task-container {
+  background-color: var(--surface-sunken);
+}
+
+.home .task-container .task-list {
+  background-color: var(--body-bg);
+}
+
+.home .task-container .task-list .no-tasks {
+  color: var(--text-sec-color);
+}
+
+#add-form .detail-row sub-title,
+.pure-form-message-inline,
+.log daily period time {
+  color: var(--text-sec-color);
+}
+
+.pure-form legend {
+  color: var(--text-color);
+  border-bottom: var(--menu-border);
+}
+
+#add-form .date-due {
+  border-color: var(--text-color);
+  background-color: var(--body-bg);
+}
+
+#add-form .date-due:after {
+  color: var(--text-color);
+}
+
+.pure-button,
+.modal__btn:not(.modal__btn-primary) {
+  color: var(--button-color);
+  background-color: var(--button-bg);
+}
+
+#add-form.focus-within {
+  background-color: var(--body-bg);
+}
+
+.task-detail.activated {
+  background-color: var(--body-bg);
+}
+
+:is(.home, .plan) task {
+  background-color: var(--body-bg);
+  border-bottom: 1px solid var(--hairline);
+}
+
+:is(.home, .plan) task.completed {
+  background-color: var(--surface-header);
+}
+
+:is(.home, .plan) task.activated {
+  background-color: var(--selected-bg);
+}
+
+:is(.home, .plan) task:active:not(.child-clicked) {
+  background-image: linear-gradient(var(--active-fill), var(--active-fill));
+}
+
+.pure-form input[type="color"],
+.pure-form input[type="date"],
+.pure-form input[type="datetime-local"],
+.pure-form input[type="datetime"],
+.pure-form input[type="email"],
+.pure-form input[type="month"],
+.pure-form input[type="number"],
+.pure-form input[type="password"],
+.pure-form input[type="search"],
+.pure-form input[type="tel"],
+.pure-form input[type="text"],
+.pure-form input[type="time"],
+.pure-form input[type="url"],
+.pure-form input[type="week"],
+.pure-form select,
+.pure-form textarea,
+.task-detail .textarea,
+textarea,
+.pure-form input[readonly],
+.pure-form select[readonly],
+.pure-form textarea[readonly],
+.pure-form input:not([type]) {
+  border: 1px solid var(--ctl-border);
+  box-shadow: none;
+}
+
+.content-container .gantt,
+.content-container .log,
+.content-container .metrics,
+.content-container .trackers {
+  background-color: var(--surface-sunken);
+}
+
+gantt-header,
+gantt-header date,
+gantt-graph,
+gantt-graph period.overlay span,
+.info-action,
+.info-card,
+.log cal backdrop,
+.metrics > div .info-card .info-action,
+.log daily .info-action,
+.modal__container {
+  color: var(--text-color);
+  background-color: var(--body-bg);
+}
+
+gantt-graph period.overlay,
+.task-detail header > i.fa {
+  color: var(--text-color);
+}
+
+gantt-header date {
+  border-bottom: 1px solid var(--graph-border-color);
+  border-right: 1px solid var(--graph-border-color);
+}
+
+.info-card .info-action:first-child,
+.metrics .graph-actions,
+.metrics .graph-container,
+header.stats,
+.profile-con.pure-g {
+  border-bottom: var(--menu-border);
+}
+
+gantt-header {
+  border-top: var(--menu-border);
+}
+
+.modal__container {
+  background-color: var(--surface-overlay);
+}
+
+.modal__content {
+  color: var(--text-color);
+}
+
+.stats stat,
+.log cal day,
+.metrics .profile-con > .pure-u-1-1:not(:last-child) {
+  border-right: 1px solid var(--graph-border-color);
+}
+
+.log cal .content hour {
+  border-bottom: 1px solid var(--graph-border-color);
+  color: var(--log-hour-color);
+}
+
+.log cal day dow {
+  color: var(--log-hour-color);
+}
+
+.log cal day date {
+  border-bottom: var(--menu-border);
+}
+
+.log cal .content period {
+  border: 1px solid var(--panel-sec-bg);
+}
+
+.log daily period time span {
+  color: var(--text-color);
+}
+
+.task-detail .progress-value-indicator > input {
+  color: var(--text-sec-color) !important;
+}
+
+.force-transparent-bg {
+  background: rgba(0, 0, 0, 0) !important;
+}
+
+.pure-table {
+  border: none;
+}
+
+.pure-table thead {
+  background-color: var(--input-disabled-bg);
+  color: var(--input-disabled-color);
+  border: none;
+  border-bottom: var(--menu-border);
+}
+.pure-table td {
+  border: none;
+  border-bottom: 1px solid var(--task-border);
+}

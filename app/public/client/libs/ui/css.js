@@ -10,7 +10,7 @@
 
     // components
     'libs/external/micromodal.css',
-    'libs/ui/sliders.css',
+    'libs/ui/sliders.css?controls=1',
 
     // pure
     'libs/external/pure-min.css',
@@ -19,13 +19,13 @@
     // d3
     'libs/external/d3_timeseries.min.css',
 
-    'libs/ui/index.css',
+    'libs/ui/index.css?controls=1',
 
     'libs/ui/views/home.css',
     'libs/ui/views/details.css',
     'libs/ui/views/gantt.css',
     'libs/ui/views/log.css',
-    'libs/ui/views/log/editor.css',
+    'libs/ui/views/log/editor.css?future=1',
     'libs/ui/views/log/picker.css',
     'libs/ui/views/budgets.css',
     'libs/ui/views/metrics.css',
@@ -34,7 +34,7 @@
     'libs/ui/views/project_rules.css',
     'libs/ui/views/plan.css',
     'libs/ui/views/board.css?layout=3',
-    'libs/ui/quickadd.css',
+    'libs/ui/quickadd.css?controls=1',
     'libs/ui/timer.css',
 
     'libs/ui/themes/index.css',
@@ -45,6 +45,7 @@
     'libs/ui/themes/pink-dark/colors.css',
     'libs/ui/themes/nord/colors.css',
     'libs/ui/themes/nord-dark/colors.css',
+    'libs/ui/suggest.css?controls=1',
   ];
 
   const images = [
@@ -79,6 +80,7 @@
           // wait til transitions finish
           setTimeout(() => {
             document.getElementById('splash').remove();
+            InterfaceChooser.firstVisit();
           }, 200);
         });
       });

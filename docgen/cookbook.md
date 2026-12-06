@@ -10,9 +10,14 @@ TaskCentral was designed to be cross-platform. For example, on Android Chrome,
 you can access TaskCentral, click the top right button, and click *Add to Home Screen*.
 All UI elements are designed to work smoothly with mobile user interactions.
 
+## Interface
+Choose Classic or Workspace when you first open TaskCentral. The choice is
+saved with your account and applies on your other devices. You can change it
+under *User* in Classic or *Settings → Appearance* in Workspace.
+
 ## Create Projects
-In the *Home* tab, clicking on the *Add Task...* text input will reveal a
-button to add projects. Projects are like tags but with the added benefit of
+Select the *Add task* field on Home to see the project choices. You can select
+an existing project or create one there. Projects are like tags but with the added benefit of
 allowing a hierarchical structure. Filtering allows pattern matching that
 recognizes the "." character as a delimiter of hierarchy. For example:
 

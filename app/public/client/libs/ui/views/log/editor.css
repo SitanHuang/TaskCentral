@@ -48,6 +48,18 @@ body:not(.proMode) .log cal .backdrop-scroll {
   max-height: calc(100dvh - 337px);
 }
 
+.log cal .log-future-zone {
+  position: absolute;
+  inset: 0;
+  cursor: not-allowed;
+  background: repeating-linear-gradient(135deg, transparent 0 5px,
+    color-mix(in srgb, var(--text-sec-color) 12%, transparent) 5px 6px);
+}
+
+.log cal .log-future-key {
+  margin-inline-start: .4em;
+}
+
 .log cal .backdrop-container {
   -webkit-touch-callout: none;
 }

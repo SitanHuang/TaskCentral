@@ -156,7 +156,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
 
       let $p = $(document.createElement('period'));
 
-      let proj = back.data.projects[period.task.project || 'default'];
+      let proj = project_display_style(period.task.project);
 
       $p.css('background', proj.color)
         .css('color', proj.fontColor)
@@ -181,6 +181,8 @@ async function _ui_log_render_calendar(stamp, chevron) {
 
     $day.appendTo(content);
   }
+
+  _ui_log_mark_future();
 
   // make gridlines
   for (let i = 0;i < 23;i++) {
@@ -240,6 +242,8 @@ function _ui_log_render_daily_change(stamp) {
   };
 
   let content = container.find('.content').html('');
+  if (!periods.length && stamp > timestamp())
+    $('<p></p>').text(LOG_FUTURE_MESSAGE).appendTo(content);
 
   let total = 0;
 

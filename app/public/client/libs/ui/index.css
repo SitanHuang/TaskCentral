@@ -239,6 +239,8 @@ button .fa{
 }
 
 project {
+  background-color: var(--project-color);
+  color: var(--project-text);
   font-size: 0.8rem;
   line-height: 1.7em;
   padding: 0 0.4em;
@@ -678,17 +680,17 @@ textarea:focus {
   box-shadow: var(--elev-shadow);
 }
 
-.modal__close {
+.modal__header .modal__close {
   width: 28px;
   height: 28px;
   border-radius: var(--radius-ctl);
   color: inherit;
 }
 
-.modal__close:hover {
+.modal__header .modal__close:hover {
   background-color: var(--hover-fill);
 }
 
-.modal__close:focus:not(:focus-visible) {
+.modal__header .modal__close:focus:not(:focus-visible) {
   outline: 0;
 }

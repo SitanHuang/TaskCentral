@@ -1,0 +1,341 @@
+.content-container > .log {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.log > header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  padding-inline: 6px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--body-bg);
+}
+
+.log > header > .actions {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.log .log-pane-switch {
+  display: none;
+  flex: none;
+}
+
+.log grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(290px, 29%, 440px);
+  flex: 1;
+  min-height: 0;
+}
+
+.log grid > div {
+  min-width: 0;
+  min-height: 0;
+}
+
+.log grid .info-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.log grid > div + div {
+  border-left: 1px solid var(--hairline);
+}
+
+.log .log-panel-head {
+  display: flex;
+  flex: none;
+  gap: 1px;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 8px;
+  background: var(--surface-header);
+}
+
+.log-panel-head .title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.log-icon, .log-day-button, .log-project, .log-entry, .log-entry-time {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.log-icon {
+  width: var(--ctl-h-sm);
+  height: var(--ctl-h-sm);
+  padding: 0;
+  border-radius: var(--radius-ctl);
+  font-size: 12px;
+}
+
+.log-icon:hover:enabled, .log-day-button:hover, .log daily period:hover {
+  background-color: var(--hover-fill);
+}
+
+.log-icon:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.log .log-stats {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  padding: 2px 9px 5px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-header);
+  color: var(--text-sec-color);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-stats b {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.log cal .content {
+  position: relative;
+}
+
+.log cal .days-header {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.log cal .backdrop-scroll, .log daily .content {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.log cal .days-header, .log cal .backdrop-scroll {
+  scrollbar-gutter: stable;
+}
+
+.log cal .days-header, .log cal .backdrop-container {
+  padding-inline-start: 2rem;
+  background-color: var(--surface-header);
+}
+
+.log .log-day-button {
+  min-width: 0;
+  padding: 3px 0;
+  border-right: 1px solid var(--graph-border-color);
+  border-radius: 0;
+  overflow: hidden;
+  text-align: center;
+  line-height: 16px;
+}
+
+.log-day-button span, .log-day-button b {
+  display: block;
+}
+
+.log-day-button span {
+  font-size: 11px;
+  color: var(--text-sec-color);
+}
+
+.log-day-button b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.log .log-day-button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--app-primary-color);
+  background-color: var(--selected-bg);
+}
+
+.log :is(.log-icon, .log-day-button, .log-entry, .log-entry-time, .log-project):focus-visible {
+  outline: 2px solid var(--app-primary-color);
+  outline-offset: -2px;
+}
+
+.log cal .content period {
+  position: absolute;
+  width: 100%;
+  background: rgb(227, 227, 227);
+  display: block;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  font-size: 12px;
+  letter-spacing: .1px;
+  line-height: 15px;
+  z-index: 5;
+  padding: 1px 4px;
+  box-sizing: border-box;
+  cursor: pointer;
+  border: 1px solid #fafafa;
+  border-radius: 4px;
+}
+
+.log cal .content hour {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  padding-left: 3px;
+  font-size: 11px;
+  line-height: 1em;
+  height: 1em;
+  background: transparent;
+  border-bottom: 1px solid #e3e3e3;
+  display: block;
+  z-index: 1;
+  color: #70757a;
+}
+
+.log cal day {
+  display: inline-block;
+  border-right: 1px solid #e3e3e3;
+}
+
+.log cal day:last-of-type {
+  border: 0;
+}
+
+.log cal backdrop {
+  position: relative;
+  display: block;
+  width: 100%;
+  background-color: #fafafa;
+  height: var(--log-cal-height);
+}
+
+.log daily period {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  align-items: center;
+  gap: 0 8px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--hairline);
+  line-height: 18px;
+}
+
+.log .log-entry {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0;
+  text-align: left;
+}
+
+.log .log-entry name {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.log .log-entry-time, .log .log-duration {
+  color: var(--text-sec-color);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.log .log-entry-time {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  text-align: left;
+  padding: 0;
+}
+.log-entry-time i { font-size: 11px; }
+.log-entry-time:hover { color: var(--text-color); text-decoration: underline; }
+
+#log-time-editor {
+  width: min(360px, calc(100% - 24px));
+  color: var(--text-color);
+  background: var(--surface-overlay);
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--elev-shadow);
+  padding: 18px;
+}
+#log-time-editor h2 { font: 600 16px/22px var(--default-family); margin: 0; }
+#log-time-task { margin: 2px 0 16px; overflow-wrap: anywhere; }
+#log-time-editor label:not([hidden]) { display: grid; gap: 3px; margin-block: 8px; }
+#log-time-editor input { width: 100%; }
+#log-time-editor footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
+#log-time-editor footer button { margin: 0; align-self: center; }
+#log-time-editor .log-time-error:empty { display: none; }
+
+.log-project, .log-duration {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.log-project {
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  padding: 0;
+}
+
+.log-project project {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+}
+
+.log-duration {
+  grid-row: 2;
+}
+
+.log-empty {
+  margin: 12px;
+  color: var(--text-sec-color);
+  font-size: 14px;
+}
+
+@container editor (max-width: 859px) {
+  .log .log-pane-switch {
+    display: inline-flex;
+  }
+
+  .log grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .log grid > div + div {
+    border-left: 0;
+  }
+
+  .log[data-pane="calendar"] grid > div:last-child,
+  .log[data-pane="daily"] grid > div:first-child {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .log .log-icon {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .log .log-day-button, .log daily period {
+    min-height: 44px;
+  }
+}
