@@ -1,6 +1,6 @@
 use axum::{
     routing::{get, post, MethodRouter},
-    extract::{DefaultBodyLimit, State, Multipart, Query, RawQuery},
+    extract::{DefaultBodyLimit, State, Multipart, Query},
     http::StatusCode,
     response::{IntoResponse, Redirect, Response},
     Form
@@ -30,8 +30,9 @@ impl Controller for ClientController {
 }
 
 impl ClientController {
-    /// Same API as /client/, but serves the dev frontend in client-dev/.
-    /// Static files come from the public/ fallback like /client/'s do.
+    /// Same API as /client/, but serves the dev frontend in client-dev/ to root
+    /// users who open /client-dev/. Static files come from the public/ fallback
+    /// like /client/'s do.
     pub fn dev_route(state: SharedState) -> Router {
         client_area::wrap_router(Self::router(get(Self::dev_index)), state)
     }
@@ -65,28 +66,12 @@ pub struct DataRecoveryQuery {
 }
 
 impl ClientController {
-    async fn index(
-        State(state): State<SharedState>,
-        UserContextExtractor(ucontext): UserContextExtractor,
-        RawQuery(query): RawQuery,
-    ) -> Response {
-        let query = query.unwrap_or_default();
-        let wants_prod = query.split('&')
-            .any(|param| param == "prod" || param.starts_with("prod="));
-
-        // root users get the dev frontend whenever one exists (?prod opts out)
-        if ucontext.root && !wants_prod && Path::new(&Self::dev_index_path(&state)).exists() {
-            let to = match query.is_empty() {
-                true => "/client-dev/".to_string(),
-                false => format!("/client-dev/?{query}"),
-            };
-            return Redirect::temporary(&to).into_response();
-        }
-
+    #[inline(always)]
+    async fn index() -> Result<impl IntoResponse, StatusCode> {
         send_file::serve_file(
             "app/views/client/index.html",
             "public, must-revalidate, max-age=120"
-        ).await.into_response()
+        ).await
     }
 
     async fn dev_index(
@@ -99,7 +84,7 @@ impl ClientController {
 
         match send_file::serve_file(&Self::dev_index_path(&state), "no-store").await {
             Ok(res) => res.into_response(),
-            Err(_) => Redirect::temporary("/client/?prod").into_response(),
+            Err(_) => Redirect::temporary("/client/").into_response(),
         }
     }
 
