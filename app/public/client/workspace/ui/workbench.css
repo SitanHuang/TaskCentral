@@ -87,7 +87,9 @@ body {
   padding: 8px 6px 7px;
   border-radius: 6px 6px 0 0;
 }
-.app-name { display: block; margin: 0 8px 9px; color: var(--accent-ink); font-size: 15px; font-weight: 600; }
+.sidebar-heading { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.sidebar-heading #sidebar-fold { justify-content: center; width: 44px; min-height: 44px; margin-inline: -4px; padding: 0; flex: none; }
+.app-name { display: block; color: var(--accent-ink); font-size: 15px; font-weight: 600; }
 .app-nav a, .app-nav button, #more-menu a, #more-menu button {
   display: flex;
   align-items: center;
@@ -444,7 +446,22 @@ body.proMode .picker-search input::placeholder { color: var(--text-sec-color); }
 .board-box-head .name { color: var(--text-color); }
 .board-col-head small, .board-kind-names, .board-total { font-variant-numeric: tabular-nums; }
 
-.sidebar-folded { --sidebar-width: 112px; }
+.sidebar-folded { --sidebar-width: 48px; }
+.sidebar-folded :is(.app-nav, #more-menu) [data-menu],
+.sidebar-folded #more-menu [data-find-task] {
+  justify-content: center;
+  min-height: 36px;
+  padding: 0;
+}
+.sidebar-folded #more-menu:not([popover]) .codicon { display: inline-block; }
+.sidebar-folded :is(.app-nav, #more-menu) :is([data-menu], [data-find-task]) span {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .sidebar-folded .explorer, .sidebar-folded .app-name { display: none; }
 .sidebar-folded #more-menu:not([popover]) {
   grid-row: 2 / -1;
@@ -453,7 +470,7 @@ body.proMode .picker-search input::placeholder { color: var(--text-sec-color); }
 }
 
 @media (max-width: 760px) {
-  #sidebar-fold { display: none; }
+  .sidebar-heading { display: none; }
   body { --status-height: 0px; }
   .workspace-frame {
     display: block;

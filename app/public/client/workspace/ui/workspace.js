@@ -34,6 +34,8 @@ function ui_workspace_fold(folded) {
 }
 
 function ui_workspace_init() {
+  for (const item of [...workspaceViews, document.querySelector('#more-menu [data-find-task]')])
+    item.title = item.textContent.trim();
   const fold = document.getElementById('sidebar-fold');
   fold.onclick = () => {
     const folded = fold.getAttribute('aria-expanded') == 'true';
