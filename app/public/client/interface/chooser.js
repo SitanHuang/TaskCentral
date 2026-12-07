@@ -1,8 +1,8 @@
 window.InterfaceChooser = (() => {
   const assets = new URL('.', document.currentScript.src);
   const options = [
-    { name: 'Classic', value: false, image: 'classic.png', description: 'Work from the original task list, use the full-screen timer, and edit recorded sessions on the calendar.' },
-    { name: 'Workspace', value: true, image: 'workspace.png', description: 'Find tasks across projects, keep the timer visible while you plan, and correct sessions in a daily log.' }
+    { name: 'Classic', value: false, image: 'classic.png', description: 'The original layout keeps tabs across the top and saved filters above your task list. Open a task to edit its details in one form.' },
+    { name: 'Workspace', value: true, image: 'workspace.png', description: 'Browse tasks by project or find a task by name from any view. On a phone, switch between Home, Log, and Plan from the bottom bar.' }
   ];
   let firstVisitDialog;
 
@@ -62,8 +62,8 @@ window.InterfaceChooser = (() => {
       title.tabIndex = -1;
       title.autofocus = true;
       dialog.setAttribute('aria-labelledby', title.id);
-      form.append(element('p', 'tc-interface-help', 'You can change this later in Settings.'));
     }
+    form.append(element('p', 'tc-interface-help', 'Both layouts use the same tasks and time log. You can switch at any time.'));
     form.append(group, footer);
     if (!back.su) footer.append(message, confirm);
     container.replaceChildren(form);
