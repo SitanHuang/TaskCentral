@@ -17,8 +17,13 @@ function ui_navigation_record(view, task = null, replace = false) {
   }
 }
 
+function ui_navigation_view() {
+  if (ui_cookbook_fragment()) return 'cookbook';
+  return workspaceViews.find(button => button.dataset.menu == location.hash.slice(1))?.dataset.menu || 'home';
+}
+
 function ui_navigation_start() {
-  const view = workspaceViews.find(button => button.dataset.menu == location.hash.slice(1))?.dataset.menu || 'home';
+  const view = ui_navigation_view();
   // Firefox may reload a fragment URL without its history state.
   if (!history.state && (location.hash || performance.getEntriesByType('navigation')[0]?.type == 'reload')) {
     const saved = JSON.parse(sessionStorage.tc_resume_view || 'null');
@@ -31,7 +36,10 @@ function ui_navigation_start() {
     if (back.data.started) viewState.native = 'timer-container';
     history.replaceState(viewState, '');
   }
-  if (history.state?.view != view) ui_navigation_record(view, null, true);
+  if (history.state?.view != view) {
+    if (ui_cookbook_fragment()) history.replaceState({ view, position: 0 }, '');
+    else ui_navigation_record(view, null, true);
+  }
   window.addEventListener('popstate', ui_navigation_restore);
   window.addEventListener('pagehide', () => {
     ui_log_remember();
@@ -59,7 +67,7 @@ function ui_navigation_restore() {
   if (modal && modal.id != state?.modal) MicroModal.close(modal.id);
   if (state?.modal && !document.getElementById(state.modal)?.classList.contains('is-open'))
     ui_navigation_modal(state.modal);
-  const destination = state?.view || workspaceViews.find(button => button.dataset.menu == location.hash.slice(1))?.dataset.menu || 'home';
+  const destination = state?.view || ui_navigation_view();
   const previousView = _ui_menu_current_menu;
   const wasTask = _selected_task;
   const task = state?.task && back.data.tasks[state.task];
@@ -72,6 +80,8 @@ function ui_navigation_restore() {
     else if (wasTask) requestAnimationFrame(() => ui_detail_return_focus(wasTask));
     else if (previousView && !state?.modal && !state?.native) ui_workspace_focus();
   }
+  if (destination == 'cookbook' && ui_cookbook_fragment() && !state?.modal && !state?.native)
+    document.getElementById(ui_cookbook_fragment())?.scrollIntoView();
   if (!state?.modal && destination == 'log') ui_log_remember();
   if (state?.native == 'timer-container' && !_timer_task) {
     // Startup restores a running session after the underlying view is ready.

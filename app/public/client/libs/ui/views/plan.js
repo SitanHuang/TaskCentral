@@ -571,7 +571,7 @@ class PlanView extends PlanBoard {
           </div>` : html`
           <p class="plan-empty pad">
             Custom plans cover a date range of your choosing, such as a trip.
-            <a href="#" data-action="newCustom">Create one</a>
+            <button type="button" class="text-action" data-action="newCustom">Create one</button>
           </p>`}
         ${this.menuTemplate(columns)}
       </div>
@@ -585,7 +585,7 @@ class PlanView extends PlanBoard {
           <i class="fa fa-chevron-left" data-action="shift" data-arg="-1"></i>
           <span class="title">${plan_period_label(period)}</span>
           <i class="fa fa-chevron-right" data-action="shift" data-arg="1"></i>
-          ${_ui_plan_is_current(period) ? '' : html`<a href="#" data-action="today">Now</a>`}
+          ${_ui_plan_is_current(period) ? '' : html`<button type="button" class="text-action" data-action="today">Now</button>`}
         </div>`;
     }
 
@@ -752,7 +752,7 @@ class HomePlanPane extends PlanBoard {
           <span class="home-plan-today" title="Tracked today">Today ${_ui_plan_hours(today)}</span>
           <span class="plan-head-tools">
             ${this.workedToggleTemplate()}
-            <a href="#" data-action="openBoard">Open board</a>
+            <button type="button" class="text-action" data-action="openBoard">Open board</button>
           </span>
         </div>
         ${this.state.scope == 'custom' ? this.customNavTemplate(columns[0]) : ''}
@@ -825,7 +825,7 @@ class PlanNotice extends View {
     return html`
       <div class="now-banner">
         <span>Open tasks from last ${p.scope}'s plan were carried over.</span>
-        <a href="#" data-action="review" data-arg="${p.scope}">Review</a>
+        <button type="button" class="text-action" data-action="review" data-arg="${p.scope}">Review</button>
         <i class="fa fa-times" data-action="dismiss" data-arg="${p.key}" title="Dismiss"></i>
       </div>`;
   }

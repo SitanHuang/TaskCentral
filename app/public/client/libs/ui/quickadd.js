@@ -224,6 +224,7 @@ function ui_quickadd_attach(input, opts = {}) {
     .appendTo(wrapper);
   qa.$sheet = $(_UI_QUICKADD_SHEET).appendTo(wrapper);
   qa.$sheet.find('a').on('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     _ui_quickadd_help(qa, false);
     ui_menu_select('cookbook');

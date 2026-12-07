@@ -119,6 +119,15 @@ button .fa{
   overflow-y: auto;
 }
 
+button.pure-menu-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .pure-menu-selected>.pure-menu-link, .pure-menu-selected>.pure-menu-link:visited {
   color: var(--app-primary-color);
 }
@@ -693,4 +702,14 @@ textarea:focus {
 
 .modal__header .modal__close:focus:not(:focus-visible) {
   outline: 0;
+}
+
+.text-action {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

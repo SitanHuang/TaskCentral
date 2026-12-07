@@ -76,6 +76,7 @@
 
 .task-detail .progress-value-indicator {
   position: absolute;
+  pointer-events: none;
   margin-top: -2em;
   margin-bottom: 0;
   font-family: var(--mono-family);

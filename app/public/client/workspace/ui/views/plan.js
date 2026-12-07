@@ -645,7 +645,7 @@ class PlanView extends PlanBoard {
           </div>` : html`
           <p class="plan-empty pad">
             Custom plans cover a date range of your choosing, such as a trip.
-            <a href="#" data-action="newCustom">Create one</a>
+            <button type="button" class="text-action" data-action="newCustom">Create one</button>
           </p>`}
       </div>
     `;
@@ -658,7 +658,7 @@ class PlanView extends PlanBoard {
           <button class="icon-button" data-action="shift" data-arg="-1" aria-label="Previous period"><i class="codicon codicon-chevron-left"></i></button>
           <span class="title">${plan_period_label(period)}</span>
           <button class="icon-button" data-action="shift" data-arg="1" aria-label="Next period"><i class="codicon codicon-chevron-right"></i></button>
-          ${_ui_plan_is_current(period) ? '' : html`<a href="#" data-action="today">Now</a>`}
+          ${_ui_plan_is_current(period) ? '' : html`<button type="button" class="text-action" data-action="today">Now</button>`}
         </div>`;
     }
 
@@ -935,7 +935,7 @@ class PlanNotice extends View {
     return html`
       <div class="now-banner">
         <span>Open tasks from last ${p.scope}'s plan were carried over.</span>
-        <a href="#" data-action="review" data-arg="${p.scope}">Review</a>
+        <button type="button" class="text-action" data-action="review" data-arg="${p.scope}">Review</button>
         <i class="fa fa-times" data-action="dismiss" data-arg="${p.key}" title="Dismiss"></i>
       </div>`;
   }

@@ -57,7 +57,15 @@ function ui_menu_init() {
   $('.top-bar .pure-menu-link').click(function() {
     ui_menu_select(this.dataset.menu);
   });
-  ui_menu_select('home');
+  function openSection() {
+    const id = ui_cookbook_fragment();
+    if (!id) return;
+    if (_ui_menu_current_menu != 'cookbook') ui_menu_select('cookbook');
+    document.getElementById(id)?.scrollIntoView();
+  }
+  if (ui_cookbook_fragment()) openSection();
+  else ui_menu_select('home');
+  window.addEventListener('hashchange', openSection);
 
   $(document).on('keyup keydown', function(e) {
     _ui_keydown_shift = e.shiftKey;
@@ -76,6 +84,11 @@ function ui_statusbar_reset() {
 }
 
 function ui_menu_select(id) {
+  if (id != 'cookbook' && ui_cookbook_fragment()) {
+    const url = new URL(location.href);
+    url.hash = '';
+    history.replaceState(history.state, '', url);
+  }
   _ui_menu_current_menu = id;
   $('.top-bar .pure-menu-item').removeClass('pure-menu-selected');
   $('.top-bar .pure-menu-link[data-menu="' + id + '"]')

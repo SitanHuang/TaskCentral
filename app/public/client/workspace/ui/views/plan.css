@@ -99,7 +99,7 @@
   white-space: nowrap;
 }
 
-.plan-nav a {
+.plan-nav .text-action {
   margin-left: 6px;
   font-size: 0.85rem;
 }
