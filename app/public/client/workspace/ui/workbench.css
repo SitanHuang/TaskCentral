@@ -87,10 +87,19 @@ body {
   padding: 8px 6px 7px;
   border-radius: 6px 6px 0 0;
 }
-.sidebar-heading { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
-.sidebar-heading #sidebar-fold { justify-content: center; width: 44px; min-height: 44px; margin-inline: -4px; padding: 0; flex: none; }
+.sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  margin-bottom: 4px;
+  padding-inline: 9px 2px;
+}
+#sidebar-fold { color: var(--tool-fg); }
+#sidebar-fold .codicon { font-size: 16px; }
+.sidebar-folded .sidebar-heading { justify-content: center; padding-inline: 0; }
 .app-name { display: block; color: var(--accent-ink); font-size: 15px; font-weight: 600; }
-.app-nav a, .app-nav button, #more-menu a, #more-menu button {
+.app-nav a, .app-nav > button, #more-menu a, #more-menu button {
   display: flex;
   align-items: center;
   gap: 9px;
