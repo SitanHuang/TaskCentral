@@ -872,6 +872,14 @@ function _ui_home_gen_task_row(task) {
     .on('dragend mouseup', () => $row.removeAttr('draggable'));
 
   $row.click(() => {
+    if (_selected_task?.id == task.id) {
+      if (history.state?.fromHomeList) ui_detail_close();
+      else {
+        ui_detail_close(false);
+        ui_navigation_record('home', null, true);
+      }
+      return;
+    }
     _home_con.find('.task-container task.activated').removeClass('activated');
     ui_detail_select_task(task);
     $row.addClass('activated');

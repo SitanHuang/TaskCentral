@@ -1,4 +1,4 @@
-const RELEASE_DATE = '20261206R12';
+const RELEASE_DATE = '20261206R13';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 

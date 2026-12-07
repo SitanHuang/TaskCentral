@@ -743,7 +743,17 @@ function _ui_home_gen_task_row(task) {
     .on('dragstart', e => ui_plan_drag_start(e, task.id))
     .on('dragend mouseup', () => $row.removeAttr('draggable'));
 
+  $row.find('name').attr({ role: 'button', tabindex: 0 }).on('keydown', e => {
+    if (e.key == 'Enter' || e.key == ' ') {
+      e.preventDefault();
+      $row.click();
+    }
+  });
   $row.click(() => {
+    if (_selected_task?.id == task.id) {
+      ui_detail_close();
+      return;
+    }
     _home_con.find('.task-container task.activated').removeClass('activated');
     ui_detail_select_task(task);
     $row.addClass('activated');

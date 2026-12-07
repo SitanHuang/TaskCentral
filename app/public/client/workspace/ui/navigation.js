@@ -7,6 +7,8 @@ function ui_navigation_record(view, task = null, replace = false) {
   if (fromPicker) replace = false;
   const position = replace ? previous?.position || 0 : (previous?.position ?? -1) + 1;
   const state = { view, task, position };
+  if (task && (replace ? previous?.fromHomeList : previous?.view == 'home' && !previous.task))
+    state.fromHomeList = true;
   const url = new URL(location.href);
   url.hash = view == 'home' ? '' : view;
   if (fromPicker || replace) history.replaceState(state, '', url);
