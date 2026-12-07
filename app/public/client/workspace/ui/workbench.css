@@ -444,7 +444,16 @@ body.proMode .picker-search input::placeholder { color: var(--text-sec-color); }
 .board-box-head .name { color: var(--text-color); }
 .board-col-head small, .board-kind-names, .board-total { font-variant-numeric: tabular-nums; }
 
+.sidebar-folded { --sidebar-width: 112px; }
+.sidebar-folded .explorer, .sidebar-folded .app-name { display: none; }
+.sidebar-folded #more-menu:not([popover]) {
+  grid-row: 2 / -1;
+  grid-template-columns: 1fr;
+  max-height: none;
+}
+
 @media (max-width: 760px) {
+  #sidebar-fold { display: none; }
   body { --status-height: 0px; }
   .workspace-frame {
     display: block;

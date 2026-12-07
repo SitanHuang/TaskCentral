@@ -1,4 +1,4 @@
-const RELEASE_DATE = '20261206R9';
+const RELEASE_DATE = '20261206R10';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 
@@ -9,7 +9,7 @@ const RELEASE_NOTES = {
     'Add tasks with a project and date in one line, such as “Read draft #atlas !fri” for a Friday deadline. Use ~ for an ongoing stream. Streams follow the active Home view’s filters and sort order.',
     'Drag on the Log calendar to record or adjust a session. In Workspace, you can also edit start and end times in the daily log or explore time by project in the Treemap.',
     'Switch interfaces under User in Classic or Settings → Appearance in Workspace. In Workspace, Ctrl+P (⌘P on Mac) finds tasks, views and actions.',
-    'Select a project label on a Workspace task row or Log entry to reveal it in the tree. Expanded folders are remembered on this device. New subprojects inherit their parent’s color in both interfaces.',
+    'Select a project label on a Workspace task row or Log entry to reveal it in the tree. Collapse the desktop sidebar to keep just the view links. Sidebar and folder choices are remembered on this device. New subprojects inherit their parent’s color in both interfaces.',
     'Workspace reopens a running timer when you return. Minimize it to see elapsed time in the status bar. During a Pomodoro, the task row shows the countdown.',
   ],
 };

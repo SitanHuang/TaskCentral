@@ -18,10 +18,32 @@ function ui_workspace_focus() {
   (current || document.getElementById('more-views')).focus({ preventScroll: true });
 }
 
+function ui_workspace_fold(folded) {
+  const frame = document.querySelector('.workspace-frame');
+  if (frame.classList.contains('sidebar-folded') == folded) return;
+  frame.classList.toggle('sidebar-folded', folded);
+  // Metrics sizes its graph to the editor when the view is drawn.
+  _metrics_mtime = undefined;
+  if (_ui_menu_current_menu == 'metrics') ui_menu_select_metrics();
+  const button = document.getElementById('sidebar-fold');
+  const label = folded ? 'Expand sidebar' : 'Collapse sidebar';
+  button.setAttribute('aria-expanded', String(!folded));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.firstElementChild.className = 'codicon codicon-layout-sidebar-left' + (folded ? '-off' : '');
+}
+
 function ui_workspace_init() {
+  const fold = document.getElementById('sidebar-fold');
+  fold.onclick = () => {
+    const folded = fold.getAttribute('aria-expanded') == 'true';
+    localStorage.tc_sidebar_folded = folded ? '1' : '0';
+    ui_workspace_fold(folded);
+  };
   const more = document.getElementById('more-menu');
   const moreButton = document.getElementById('more-views');
   function layout() {
+    ui_workspace_fold(!workspaceNarrow.matches && localStorage.tc_sidebar_folded == '1');
     if (workspaceNarrow.matches) more.setAttribute('popover', 'auto');
     else more.removeAttribute('popover');
     ui_workspace_sidebar(false);
@@ -139,6 +161,7 @@ function ui_explorer_reveal(path) {
   tree.closest('details').open = true;
   ui_explorer_projects(path);
   if (workspaceNarrow.matches) ui_workspace_sidebar(true);
+  else ui_workspace_fold(false);
   const row = tree.querySelector('[data-project-path="' + CSS.escape(path) + '"]');
   row?.focus();
   row?.scrollIntoView({ block: 'nearest' });
