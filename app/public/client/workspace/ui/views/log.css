@@ -254,32 +254,13 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.log .log-entry-time {
+.log .log-session-actions {
   grid-column: 1;
   grid-row: 2;
   justify-self: start;
-  text-align: left;
-  padding: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.log-entry-time i { font-size: 11px; }
-.log-entry-time:hover { color: var(--text-color); text-decoration: underline; }
-
-#log-time-editor {
-  width: min(360px, calc(100% - 24px));
-  color: var(--text-color);
-  background: var(--surface-overlay);
-  border: 1px solid var(--chrome-border);
-  border-radius: var(--radius-overlay);
-  box-shadow: var(--elev-shadow);
-  padding: 18px;
-}
-#log-time-editor h2 { font: 600 16px/22px var(--default-family); margin: 0; }
-#log-time-task { margin: 2px 0 16px; overflow-wrap: anywhere; }
-#log-time-editor label:not([hidden]) { display: grid; gap: 3px; margin-block: 8px; }
-#log-time-editor input { width: 100%; }
-#log-time-editor footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
-#log-time-editor footer button { margin: 0; align-self: center; }
-#log-time-editor .log-time-error:empty { display: none; }
 
 .log-project, .log-duration {
   grid-column: 2;

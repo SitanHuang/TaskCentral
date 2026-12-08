@@ -25,6 +25,8 @@
     'libs/ui/views/details.css',
     'libs/ui/views/gantt.css',
     'libs/ui/views/log.css',
+    'libs/ui/views/log/breakdown.css',
+    'libs/ui/views/log/session.css',
     'libs/ui/views/log/editor.css?future=1',
     'libs/ui/views/log/picker.css',
     'libs/ui/views/budgets.css',

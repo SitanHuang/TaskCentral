@@ -168,7 +168,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
           `from ${new Date(period.from).toLocaleString()} ` +
           `to ${new Date(period.to).toLocaleTimeString()}.\n` +
           `Duration: ${timeIntervalString(duration)} (${timeIntervalStringShort(duration, 0, 1)})\n` +
-          `Project: ${period.task.project || 'none'}`
+          [`Project: ${period.task.project || 'none'}`, ...ui_log_category_labels(period.task)].join('\n')
         )
         .text(period.task.name.trim())
         .click(() => {
@@ -220,12 +220,13 @@ function _ui_log_render_daily_change(stamp) {
   _log_daily_stamp = stamp;
   let date = new Date(stamp);
 
-  let periods = query_generate_log_daily_periods(
+  let periods = _ui_log_gen_daily_periods(
     query_generate_log_daily_tasks(LOG_QUERY, date),
     date
   ).sort((a, b) => b.from - a.from);
 
   let container = _log_con.find('daily');
+  ui_log_day_breakdown(container, periods);
 
   container.find('.title').text(
       date.toLocaleDateString(navigator.language, { weekday: 'long' }) +
@@ -255,7 +256,7 @@ function _ui_log_render_daily_change(stamp) {
       `
       <name></name>
       <div class="project"></div>
-      <time></time>
+      <div class="log-session-line"></div>
       `
     );
     $p.find('name').text(period.task.name);
@@ -272,11 +273,8 @@ function _ui_log_render_daily_change(stamp) {
         .appendTo($p.find('.project'));
     }
 
-    $p.find('time').html(
-      new Date(period.from).toLocaleTimeString() + ' - ' +
-      new Date(period.to).toLocaleTimeString() +
-      `<span>${timeIntervalStringShort(period.to - period.from)}</span>`
-    );
+    $p.find('.log-session-line').append(ui_log_session_actions(period),
+      $('<span></span>').text(timeIntervalStringShort(period.to - period.from)));
 
     $p.click(() => {
         ui_menu_select('home');

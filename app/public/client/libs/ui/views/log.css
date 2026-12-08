@@ -180,16 +180,12 @@
   float: right;
 }
 
-.log daily period time {
-  display: block;
+.log-session-line {
+  display: flex;
   clear: both;
-  color: rgba(52, 52, 52, 0.87);
-  padding-top: 0.5rem;
-  padding-right: 0.4rem;
-}
-
-.log daily period time span {
-  display: block;
-  float: right;
-  color: rgba(0, 0, 0, 0.87)
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: .5rem;
+  padding-right: .4rem;
 }

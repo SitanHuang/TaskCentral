@@ -115,66 +115,6 @@ function _ui_log_commit(task, edit) {
   return _ui_log_rerender({ edit });
 }
 
-function ui_log_edit_time(period) {
-  const dialog = document.getElementById('log-time-editor');
-  const form = dialog.querySelector('form');
-  const start = form.elements.start;
-  const end = form.elements.end;
-  const running = period.ei < 0;
-  const error = dialog.querySelector('.log-time-error');
-  const localValue = stamp =>
-    new Date(stamp - new Date(stamp).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const originalStart = localValue(period.start);
-  const originalEnd = localValue(period.end);
-
-  dialog.querySelector('#log-time-task').textContent = period.task.name;
-  start.value = originalStart;
-  end.value = originalEnd;
-  end.disabled = running;
-  end.parentElement.hidden = running;
-  dialog.querySelector('.log-time-running').hidden = !running;
-  error.textContent = '';
-  form.querySelector('button[type=button]').onclick = () => dialog.close();
-  form.oninput = () => { error.textContent = ''; };
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const task = back.data.tasks[period.task.id];
-    const current = task && _ui_log_gen_periods([task], -Infinity, Infinity).find(p =>
-      p.start == period.start && (running ? p.ei < 0 : p.end == period.end));
-    if (!current) {
-      error.textContent = 'This session changed. Reopen its time to edit it.';
-      return;
-    }
-    // Keep the stored seconds when only the other end was changed.
-    const from = start.value == originalStart ? current.start : new Date(start.value).getTime();
-    const to = running || end.value == originalEnd ? current.end : new Date(end.value).getTime();
-    const bounds = _ui_log_bounds(current);
-    const now = timestamp();
-    if (from > now || to > now) {
-      error.textContent = LOG_FUTURE_MESSAGE;
-      (from > now ? start : end).focus();
-      return;
-    }
-    if (from >= to) {
-      error.textContent = 'Enter a start before the end.';
-      return;
-    }
-    if (from < bounds.prev || from > bounds.first || to < bounds.last || to > bounds.next) {
-      error.textContent = 'These times would cross another entry in the task log.';
-      return;
-    }
-    dialog.close();
-    if (from == current.start && to == current.end) return;
-    if (from != current.start) _ui_log_entries_apply(current, 's', from, to);
-    if (!running && to != current.end) _ui_log_entries_apply(current, 'e', from, to);
-    await _ui_log_commit(task);
-    const button = [...document.querySelectorAll('.log-entry-time')].find(el =>
-      el.dataset.task == task.id && +el.dataset.startIndex == current.si);
-    (button || document.querySelector('daily .log-prev')).focus({ preventScroll: true });
-  };
-  ui_navigation_native(dialog);
-}
-
 async function _ui_log_delete(info) {
   const { task, si, ei } = info;
   const [start, end] = [task.log[si].time, task.log[ei].time];

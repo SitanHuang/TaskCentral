@@ -5,7 +5,6 @@ let _log_range;
 
 const _log_date_format = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const _log_day_format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-const _log_time_format = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
 function _ui_log_show_pane(pane) {
   _log_con.attr('data-pane', pane);
@@ -200,7 +199,7 @@ async function _ui_log_render_calendar(stamp, keepScroll) {
           `from ${new Date(period.from).toLocaleString()} ` +
           `to ${new Date(period.to).toLocaleTimeString()}.\n` +
           `Duration: ${timeIntervalString(duration)} (${timeIntervalStringShort(duration, 0, 1)})\n` +
-          `Project: ${period.task.project || 'none'}`
+          [`Project: ${period.task.project || 'none'}`, ...ui_log_category_labels(period.task)].join('\n')
         )
         .text(period.task.name.trim())
         .click(() => ui_detail_open_task(period.task))
@@ -251,6 +250,7 @@ function _ui_log_render_daily_change(stamp) {
   ).sort((a, b) => b.from - a.from);
 
   let container = _log_con.find('daily');
+  ui_log_day_breakdown(container, periods);
 
   container.find('.title').text(_log_day_format.format(date));
   const dates = _log_con.find('.log-day-button');
@@ -280,7 +280,6 @@ function _ui_log_render_daily_change(stamp) {
     $p.html(
       `
       <button type="button" class="log-entry"><name></name></button>
-      <button type="button" class="log-entry-time"><time></time> <i class="codicon codicon-edit" aria-hidden="true"></i></button>
       `
     );
     $p.find('name').text(period.task.name);
@@ -297,13 +296,7 @@ function _ui_log_render_daily_change(stamp) {
       });
     }
 
-    $p.find('time').text(_log_time_format.formatRange(period.from, period.to));
-    $p.find('.log-entry-time').attr({
-      'aria-label': 'Edit time for ' + period.task.name + ', ' + _ui_log_fmt_range(period.from, period.to),
-      title: 'Edit session time',
-      'data-task': period.task.id,
-      'data-start-index': period.si,
-    }).click(() => ui_log_edit_time(period));
+    $p.append(ui_log_session_actions(period));
     $('<span class="log-duration"></span>').text(timeIntervalStringShort(period.to - period.from)).appendTo($p);
 
     $p.find('.log-entry').attr({ 'data-task': period.task.id, 'data-start-index': period.si })

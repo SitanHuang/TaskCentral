@@ -26,6 +26,8 @@
     'workspace/ui/views/details.css',
     'workspace/ui/views/gantt.css',
     'workspace/ui/views/log.css',
+    'libs/ui/views/log/breakdown.css',
+    'libs/ui/views/log/session.css',
     'workspace/ui/views/log/editor.css?future=1',
     'workspace/ui/views/log/picker.css',
     'workspace/ui/views/budgets.css?layout=treemap',
