@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Evaluate log entries</title>
+<script type="text/plain" id="worker-source">
+self.onmessage = event => {
+  try {
+    const date = value => new Date(value).getTime();
+    const read = new Function('date', '"use strict"; return [\n' + event.data + '\n]');
+    const json = JSON.stringify(read(date));
+    self.postMessage({ json });
+  } catch (error) {
+    self.postMessage({ error: String(error) });
+  }
+};
+</script>
+<script>
+window.onmessage = event => {
+  if (event.source !== parent) return;
+  const port = event.ports[0];
+  const source = document.getElementById('worker-source').textContent;
+  const url = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(source);
+  try {
+    const worker = new Worker(url);
+    worker.onmessage = reply => {
+      worker.terminate();
+      port.postMessage(reply.data);
+    };
+    worker.onerror = failure => {
+      worker.terminate();
+      port.postMessage({ error: failure.message || 'The browser could not start the log reader.' });
+    };
+    worker.postMessage(event.data);
+  } catch (error) {
+    port.postMessage({ error: String(error) });
+  }
+};
+</script>

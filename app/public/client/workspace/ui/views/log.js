@@ -2,9 +2,6 @@ let _log_con;
 let _log_daily_stamp;
 let _log_range;
 
-const _log_date_format = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const _log_day_format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-
 function _ui_log_show_pane(pane) {
   _log_con.attr('data-pane', pane);
   _log_con.find('.log-pane-switch button').each(function () {
@@ -289,7 +286,7 @@ function _ui_log_render_daily_change(stamp) {
     }
 
     $p.append(ui_log_session_actions(period));
-    $('<span class="log-duration"></span>').text(timeIntervalStringShort(period.to - period.from)).appendTo($p);
+    $('<span class="log-duration"></span>').text(ui_log_duration(period.to - period.from)).appendTo($p);
 
     $p.find('.log-entry').attr({ 'data-task': period.task.id, 'data-start-index': period.si })
       .click(() => ui_detail_open_task(period.task));

@@ -229,10 +229,7 @@ function _ui_log_render_daily_change(stamp) {
 
   let container = _log_con.find('daily');
 
-  container.find('.title').text(
-      date.toLocaleDateString(navigator.language, { weekday: 'long' }) +
-      ' ' + date.toLocaleDateString()
-  );
+  container.find('.title').text(_log_day_format.format(date));
 
   function stepDay(direction) {
     const next = _ui_log_shift_day(stamp, direction);
@@ -276,7 +273,7 @@ function _ui_log_render_daily_change(stamp) {
     }
 
     $p.find('.log-session-line').append(ui_log_session_actions(period),
-      $('<span class="log-duration"></span>').text(timeIntervalStringShort(period.to - period.from)));
+      $('<span class="log-duration"></span>').text(ui_log_duration(period.to - period.from)));
 
     $p.click(() => {
         ui_menu_select('home');

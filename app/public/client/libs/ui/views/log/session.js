@@ -1,17 +1,28 @@
+const _log_date_format = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const _log_day_format = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+
 const _log_time_format = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric', minute: '2-digit',
   second: document.body.dataset.interface == 'classic' ? '2-digit' : undefined,
 });
 
-function ui_log_session_actions(period) {
+function ui_log_duration(ms) {
+  if (back.data.settings.usePomoticks) return timeIntervalStringShort(ms);
+  if (ms < 60000) return Math.round(ms / 1000) + ' s';
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 60) return minutes + ' min';
+  return Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + minutes % 60 + ' min' : '');
+}
+
+function ui_log_session_actions(period, showRange = true) {
   const classic = document.body.dataset.interface == 'classic';
   const actions = $('<div class="log-session-actions"></div>');
-  const edit = $('<button type="button" class="log-entry-time"><time></time></button>')
+  const edit = $('<button type="button" class="log-entry-time"></button>')
     .attr({ title: 'Edit session time', 'data-task': period.task.id, 'data-start-index': period.si })
     .appendTo(actions);
   const label = period.task.name + ', ' + _ui_log_fmt_range(period.from, period.to);
   edit.attr('aria-label', 'Edit time for ' + label);
-  edit.find('time').text(_log_time_format.formatRange(period.from, period.to));
+  if (showRange) $('<time>').text(_log_time_format.formatRange(period.from, period.to)).appendTo(edit);
   $('<i aria-hidden="true"></i>').addClass(classic ? 'fa fa-pen' : 'codicon codicon-edit').appendTo(edit);
   edit.click(() => ui_log_edit_time(period));
   if (period.canDel) {

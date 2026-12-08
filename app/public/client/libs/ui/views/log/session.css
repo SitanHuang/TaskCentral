@@ -83,14 +83,45 @@
 .log-save-feedback { padding: 2px 6px; font-size: 13px; }
 .log-save-feedback:empty { display: none; }
 .task-history { min-width: 0; }
-.task-history-entries { margin: 5px 0; padding: 0; list-style: none; max-height: 17rem; overflow: auto; }
-.task-history-entries li {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px;
-  padding: 3px 1px; border-bottom: 1px solid var(--hairline);
-  font-size: 13px; overflow-wrap: anywhere;
+.task-history-entries {
+  --history-action-height: 26px;
+  margin-block: 6px;
+  max-height: 17rem;
+  overflow-y: auto;
+  font-size: 13px;
 }
-.task-history-entries li > time, .task-history-date, .task-history-duration { color: var(--text-sec-color); }
-.task-history-duration { margin-inline-start: auto; }
+.task-history-entries:empty { display: none; }
+.task-history-entries:focus-visible { outline: 2px solid var(--app-primary-color); outline-offset: 1px; }
+.task-history-entries h4 {
+  margin: 0;
+  padding: 5px 0 2px;
+  color: var(--text-sec-color);
+  font: inherit;
+  font-weight: 600;
+}
+.task-history-entries h4:not(:first-child) { border-top: 1px solid var(--hairline); margin-top: 4px; }
+.task-history-entries ol { margin: 0; padding: 0; list-style: none; }
+.task-history-entries li {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 6px;
+  padding-block: 2px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.task-history-clock { color: var(--text-sec-color); font-variant-numeric: tabular-nums; }
+.task-history-session { display: flex; flex-wrap: wrap; gap: 0 7px; }
+.task-history-session small { color: var(--text-sec-color); font-size: inherit; }
+.task-history-session time, .task-history-clock { white-space: nowrap; }
+.task-history-entries li:has(.log-session-actions) > :is(time, .task-history-session) {
+  padding-top: calc((var(--history-action-height) - 1.5em) / 2);
+}
+.task-history-entries .log-session-actions button { width: var(--history-action-height); height: var(--history-action-height); justify-content: center; }
+@media (pointer: coarse) {
+  .task-history-entries { --history-action-height: 32px; }
+}
 .task-history-raw summary { padding-block: 5px; cursor: pointer; color: var(--text-sec-color); font-size: .875em; }
+.task-history-raw p { margin: 4px 0; font-size: .875em; overflow-wrap: anywhere; }
 .task-history-raw textarea { box-sizing: border-box; width: 100%; min-height: 10em; font-family: var(--mono-family); }
 .task-history-raw .edit-log-errors:empty { display: none; }

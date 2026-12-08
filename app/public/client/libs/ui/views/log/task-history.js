@@ -4,13 +4,68 @@ const _task_log_event_names = {
   start: 'Started', default: 'Stopped',
 };
 
+const _task_history_clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+const _task_log_reader = new URL('raw-reader.html', document.currentScript.src);
+_task_log_reader.search = new URL(document.currentScript.src).search;
+
+function ui_raw_log_source(entries) {
+  return entries.map(entry => JSON.stringify(entry, null, 2)
+    .replace(/^  "time": (-?\d+)(?=,?$)/m, (field, number) => {
+      const date = new Date(Number(number));
+      if (isNaN(date.getTime())) return field;
+      const offset = -date.getTimezoneOffset();
+      const two = n => String(n).padStart(2, '0');
+      const zone = (offset < 0 ? '-' : '+') + two(Math.floor(Math.abs(offset) / 60)) +
+        ':' + two(Math.abs(offset) % 60);
+      const local = new Date(date.getTime() + offset * 60000).toISOString().slice(0, -1);
+      return '  "time": date(\'' + local + zone + '\')';
+    })
+    // A computed key keeps "__proto__" an ordinary property in an object literal.
+    .replace(/^(\s*)"__proto__":/gm, '$1["__proto__"]:')).join(',\n');
+}
+
+function ui_read_raw_log(source) {
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.hidden = true;
+    frame.sandbox = 'allow-scripts';
+    frame.referrerPolicy = 'no-referrer';
+    const { port1, port2 } = new MessageChannel();
+    const timeout = setTimeout(() => {
+      dispose();
+      reject(new Error('The log expression took too long to finish.'));
+    }, 5000);
+    function dispose() {
+      clearTimeout(timeout);
+      port1.close();
+      frame.remove();
+    }
+    port1.onmessage = ({ data }) => {
+      dispose();
+      try {
+        if (data.error) throw new Error(data.error);
+        resolve(JSON.parse(data.json));
+      } catch (error) {
+        reject(error);
+      }
+    };
+    frame.onload = () => frame.contentWindow.postMessage(source, '*', [port2]);
+    frame.src = _task_log_reader;
+    document.body.append(frame);
+  });
+}
+
 function ui_task_history_render(task, form) {
   const section = form.querySelector('.task-history');
-  const list = section.querySelector('ol');
+  const list = section.querySelector('.task-history-entries');
+  const sameTask = section.dataset.task == task.id;
+  const previousCount = sameTask ? list.querySelectorAll('li').length : 0;
+  const previousScroll = sameTask ? list.scrollTop : 0;
   const raw = section.querySelector('details');
   const text = raw.querySelector('textarea');
   const error = raw.querySelector('.edit-log-errors');
-  if (section.dataset.task != task.id) {
+  if (!sameTask) {
     section.dataset.task = task.id;
     raw.open = false;
     text.value = text.defaultValue = '';
@@ -28,56 +83,104 @@ function ui_task_history_render(task, form) {
     if (entry.note || entry.uuid || entry.progress != null || (!period && !starts.has(i))) {
       let label = entry.note || (i == 0 && entry.type == 'default' ? 'Created' : _task_log_event_names[entry.type] || entry.type);
       if (entry.type == 'progress') label = entry.progress + '% complete' + (entry.note ? ' · ' + entry.note : '');
-      if (entry.uuid) label += ' · ' + (back.data.tasks[entry.uuid]?.name || 'Deleted task');
+      if (entry.uuid) label += ' ' + (back.data.tasks[entry.uuid]?.name || '(deleted task)');
       rows.push({ time: entry.time, label });
     }
     if (period) rows.push({ time: period.start, period });
   }
+  rows.sort((a, b) => b.time - a.time);
   list.replaceChildren();
   let shown = 0;
-  function showMore() {
-    const next = rows.slice(shown, shown + 20);
+  let day;
+  let group;
+  function appendRows(count) {
+    const next = rows.slice(shown, shown + count);
     for (const { time, label, period } of next) {
-      const row = $('<li>').appendTo(list);
+      const startDay = midnight(time);
+      if (startDay != day) {
+        day = startDay;
+        const dateLabel = _log_day_format.format(time);
+        $('<h4>').text(dateLabel).appendTo(list);
+        group = $('<ol>').attr('aria-label', dateLabel).appendTo(list);
+      }
+      const row = $('<li>').appendTo(group);
+      const stamp = new Date(time);
+      $('<time class="task-history-clock">').attr({
+        datetime: stamp.toISOString(), title: stamp.toLocaleString(),
+      }).text(_task_history_clock.format(time)).appendTo(row);
       if (period) {
-        $('<span class="task-history-date">').text(new Date(time).toLocaleDateString()).appendTo(row);
-        row.append(ui_log_session_actions(period));
-        $('<span class="task-history-duration">').text(period.ei < 0 ? 'Running' :
-          timeIntervalStringShort(period.end - period.start)).appendTo(row);
+        const info = $('<span class="task-history-session">').appendTo(row);
+        if (period.ei < 0) {
+          info.text('Running');
+        } else {
+          $('<span>').text(ui_log_duration(period.end - period.start)).appendTo(info);
+          const end = $('<small>').appendTo(info);
+          if (midnight(period.end) == day) end.text('until ');
+          else end.text('until ' + _log_date_format.format(period.end) + ', ');
+          $('<time>').text(_task_history_clock.format(period.end)).appendTo(end);
+        }
+        row.append(ui_log_session_actions(period, false));
       } else {
-        $('<time>').text(new Date(time).toLocaleString()).appendTo(row);
         $('<span>').text(label).appendTo(row);
       }
     }
     shown += next.length;
-    more.hidden = shown == rows.length;
   }
-  const more = section.querySelector('.task-history-more');
-  more.onclick = showMore;
-  showMore();
+  appendRows(Math.max(previousCount, 20));
+  list.scrollTop = previousScroll;
+  list.onscroll = () => {
+    if (shown < rows.length && list.scrollHeight - list.scrollTop - list.clientHeight < 80)
+      appendRows(20);
+  };
 
   function loadRaw() {
-    text.value = text.defaultValue = JSON.stringify(task.log, null, 2);
+    const source = ui_raw_log_source(task.log);
+    if (text.value != source) text.value = source;
+    if (text.defaultValue != source) text.defaultValue = source;
     error.textContent = '';
   }
   if (raw.open && text.value == text.defaultValue) loadRaw();
   raw.ontoggle = () => {
-    if (raw.open && text.value == text.defaultValue) loadRaw();
+    if (raw.open) {
+      if (text.value == text.defaultValue) {
+        loadRaw();
+        text.setSelectionRange(text.value.length, text.value.length);
+      }
+      requestAnimationFrame(() => {
+        if (raw.open && section.dataset.task == task.id) text.scrollTo({ top: text.scrollHeight, behavior: 'instant' });
+      });
+    }
   };
   raw.querySelector('[name=edit-log-cancel]').onclick = () => {
     loadRaw();
     raw.open = false;
   };
-  raw.querySelector('[name=edit-log]').onclick = async () => {
-    if (text.defaultValue != JSON.stringify(task.log, null, 2)) {
+  const apply = raw.querySelector('[name=edit-log]');
+  apply.onclick = async () => {
+    const draft = text.value;
+    const baseline = text.defaultValue;
+    if (baseline != ui_raw_log_source(task.log)) {
       error.textContent = 'The log changed. Cancel to load the latest entries.';
       return;
     }
+    if (draft == baseline) {
+      raw.open = false;
+      return;
+    }
     let entries;
+    apply.disabled = true;
     try {
-      entries = JSON.parse(text.value);
+      entries = await ui_read_raw_log(draft);
     } catch (e) {
-      error.textContent = e.message;
+      if (raw.open && section.dataset.task == task.id && text.value == draft)
+        error.textContent = e.message;
+      return;
+    } finally {
+      apply.disabled = false;
+    }
+    if (!raw.open || section.dataset.task != task.id || text.value != draft) return;
+    if (back.data.tasks[task.id] != task || baseline != ui_raw_log_source(task.log)) {
+      error.textContent = 'The log changed. Cancel to load the latest entries.';
       return;
     }
     if (JSON.stringify(entries) == JSON.stringify(task.log)) {
@@ -94,7 +197,7 @@ function ui_task_history_render(task, form) {
       [log[i - 1].time + '/' + entry.time] : []);
     const existing = new Set(inversions(task.log));
     if (inversions(entries).some(pair => !existing.has(pair))) {
-      error.textContent = 'Use millisecond timestamps in chronological order.';
+      error.textContent = 'Keep log entries in chronological order.';
       return;
     }
     const lastBoundary = log => log.findLast(entry => entry.type == 'start' || entry.type == 'default');
