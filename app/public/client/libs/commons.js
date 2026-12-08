@@ -62,6 +62,16 @@ function isTomorrow(d) {
     d.getFullYear() == today.getFullYear()
 }
 
+function contrastingTextColor(color) {
+  const { r, g, b } = d3.rgb(color);
+  const linear = [r, g, b].map(channel => {
+    const value = channel / 255;
+    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  });
+  const luminance = .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+  return luminance > .179 ? 'black' : 'white';
+}
+
 function fontColorFromHex(color) {
   const red = parseInt(color.substring(1,3),16);
   const green = parseInt(color.substring(3,5),16);

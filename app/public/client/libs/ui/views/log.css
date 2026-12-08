@@ -17,6 +17,14 @@
   white-space: nowrap;
 }
 
+.log .info-action :is(.log-prev, .log-next) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
 .log daily .info-action {
   position: sticky;
   top: -1px;

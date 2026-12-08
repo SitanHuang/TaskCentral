@@ -1,16 +1,16 @@
 let _log_con;
-let _log_mtime;
 let _log_daily_stamp;
 let _log_css_inserted;
 
 function ui_menu_select_log() {
   _log_con = $('.content-container > div.log');
+  ui_log_init_color_mode();
 
   let target_provider = () => LOG_QUERY;
   let callback_provider = () => ui_log_render;
 
-  if (_log_mtime != (_log_mtime = back.mtime))
-    ui_log_render();
+  if (_log_daily_stamp != null) _ui_log_rerender();
+  else ui_log_render();
 
   if (!_log_css_inserted) {
     _log_css_inserted = true;
@@ -37,7 +37,6 @@ const LOG_DEFAULT_QUERY = (() => {
       collect: ['tasks'],
     }]
   };
-  // default last 1 months to future 4 months
 
   let now = new Date();
   now.setHours(0, 0, 0, 0);
@@ -48,7 +47,7 @@ const LOG_DEFAULT_QUERY = (() => {
   now.setDate(now.getDate() - day + (day == 0 ? -6 : 1)); // adjust when day is sunday
   query.queries[0].from = now.getTime();
 
-  // get sunday (last day of week, assuming monday is first day of week)
+  // The query ends at midnight on the following Monday.
   now.setDate(now.getDate() + 7);
   query.queries[0].to = now.getTime();
 
@@ -72,12 +71,15 @@ async function ui_log_render() {
 
 LOG_CAL_HEIGHT = 50 * 24; // log/zoom.js changes this with the zoom level
 async function _ui_log_render_calendar(stamp, chevron) {
-  stamp = stamp || LOG_QUERY.queries[0].from;
-  let diff = LOG_QUERY.queries[0].to - LOG_QUERY.queries[0].from;
+  const range = LOG_QUERY.queries[0];
+  const start = range.from || (range.to && _ui_log_shift_day(range.to, -7)) || LOG_DEFAULT_QUERY.queries[0].from;
+  const end = range.to || _ui_log_shift_day(start, 7);
+  stamp = stamp ?? start;
+  let diff = end - start;
 
   let startDate = new Date(stamp);
-  let endDate = new Date(stamp + diff);
-  let days = Math.ceil((endDate - startDate) / 8.64e+7);
+  let days = Math.max(1, Math.round(diff / 8.64e+7));
+  let endDate = new Date(_ui_log_shift_day(stamp, days - 1));
 
   let container = _log_con.find('cal');
   _ui_log_editor_prepare(container, stamp);
@@ -94,11 +96,11 @@ async function _ui_log_render_calendar(stamp, chevron) {
       return false;
   }
 
-  container.find('.fa.fa-chevron-left')[0].onclick = () => {
-    _ui_log_render_calendar(stamp - diff, true);
+  container.find('.log-prev')[0].onclick = () => {
+    _ui_log_render_calendar(_ui_log_shift_day(stamp, -days), true);
   };
-  container.find('.fa.fa-chevron-right')[0].onclick = () => {
-    _ui_log_render_calendar(stamp + diff, true);
+  container.find('.log-next')[0].onclick = () => {
+    _ui_log_render_calendar(_ui_log_shift_day(stamp, days), true);
   };
 
   let query = { queries: [] };
@@ -106,8 +108,8 @@ async function _ui_log_render_calendar(stamp, chevron) {
   // make queries
   for (let i = 0;i < days;i++) {
     let _templ = JSON.parse(JSON.stringify(LOG_QUERY.queries[0]));
-    _templ.from = stamp + i * 8.64e+7;
-    _templ.to = _templ.from + 8.64e+7;
+    _templ.from = _ui_log_shift_day(stamp, i);
+    _templ.to = _ui_log_next_day(_templ.from);
 
     query.queries.push(_templ);
   }
@@ -115,7 +117,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
   // query results
   let result = query_exec(query);
 
-  let totalPeriods = 0;
+  const sessions = new Set();
   let totalTime = 0;
 
   let _width = 100.0 / days;
@@ -143,8 +145,8 @@ async function _ui_log_render_calendar(stamp, chevron) {
     let backdrop = $day.find('backdrop');
 
     let periods = _ui_log_gen_daily_periods(tasks, day);
-    totalPeriods += periods.length;
     for (let period of periods) {
+      sessions.add(period.task.log[period.si]);
       let duration = period.to - period.from;
       totalTime += duration;
 
@@ -156,11 +158,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
 
       let $p = $(document.createElement('period'));
 
-      let proj = project_display_style(period.task.project);
-
-      $p.css('background', proj.color)
-        .css('color', proj.fontColor)
-        .css('top', LOG_CAL_HEIGHT * percOfDay)
+      $p.css('top', LOG_CAL_HEIGHT * percOfDay)
         .css('height', height)
         .attr(
           'title',
@@ -182,6 +180,7 @@ async function _ui_log_render_calendar(stamp, chevron) {
     $day.appendTo(content);
   }
 
+  ui_log_color_panel(container);
   _ui_log_mark_future();
 
   // make gridlines
@@ -201,17 +200,17 @@ async function _ui_log_render_calendar(stamp, chevron) {
     });
 
   container.find('.stats num[name=num]')
-    .text(totalPeriods);
+    .text(sessions.size);
   container.find('.stats num[name=avg]')
-    .text(timeIntervalStringShort((totalTime / totalPeriods) || 0));
+    .text(timeIntervalStringShort((totalTime / sessions.size) || 0));
   container.find('.stats num[name=sum]')
     .text(timeIntervalStringShort(totalTime));
 }
 
 function _ui_log_render_daily_render() {
   let now = midnight();
-  let daily = now >= LOG_QUERY.queries[0].from && now <= LOG_QUERY.queries[0].to ?
-                now : LOG_QUERY.queries[0].from;
+  const todayVisible = _log_con.find('cal day[data-from="' + now + '"]').length;
+  let daily = todayVisible ? now : _log_cal_stamp;
   _ui_log_render_daily_change(daily);
 }
 
@@ -226,18 +225,17 @@ function _ui_log_render_daily_change(stamp) {
   ).sort((a, b) => b.from - a.from);
 
   let container = _log_con.find('daily');
-  ui_log_day_breakdown(container, periods);
 
   container.find('.title').text(
       date.toLocaleDateString(navigator.language, { weekday: 'long' }) +
       ' ' + date.toLocaleDateString()
   );
 
-  container.find('.fa.fa-chevron-left')[0].onclick = () => {
+  container.find('.log-prev')[0].onclick = () => {
     date.setDate(date.getDate() - 1);
     _ui_log_render_daily_change(date.getTime());
   };
-  container.find('.fa.fa-chevron-right')[0].onclick = () => {
+  container.find('.log-next')[0].onclick = () => {
     date.setDate(date.getDate() + 1);
     _ui_log_render_daily_change(date.getTime());
   };
@@ -251,7 +249,7 @@ function _ui_log_render_daily_change(stamp) {
   for (let period of periods) {
     total += period.to - period.from;
 
-    let $p = $(document.createElement('period'));
+    let $p = $(document.createElement('period')).data('log', period);
     $p.html(
       `
       <name></name>
@@ -262,19 +260,19 @@ function _ui_log_render_daily_change(stamp) {
     $p.find('name').text(period.task.name);
 
     let proj = period.task.project;
-    if (proj && back.data.projects[proj]) {
+    if (proj && proj != 'default') {
       project_create_chip(proj)
-        .click(() => {
+        .click(e => {
+          e.stopPropagation();
           LOG_QUERY = JSON.parse(JSON.stringify(LOG_QUERY));
           LOG_QUERY.queries[0].projects.push(proj);
-          ui_log_render();
-          _ui_log_render_daily_change(stamp);
+          _ui_log_rerender();
         })
         .appendTo($p.find('.project'));
     }
 
     $p.find('.log-session-line').append(ui_log_session_actions(period),
-      $('<span></span>').text(timeIntervalStringShort(period.to - period.from)));
+      $('<span class="log-duration"></span>').text(timeIntervalStringShort(period.to - period.from)));
 
     $p.click(() => {
         ui_menu_select('home');
@@ -283,6 +281,7 @@ function _ui_log_render_daily_change(stamp) {
       .appendTo(content);
   }
 
+  ui_log_color_panel(container);
   container.find('.stats num[name=num]')
     .text(periods.length);
   container.find('.stats num[name=avg]')

@@ -41,6 +41,17 @@
 #log-time-editor label { grid-column: 1 / -1; }
 #log-time-editor input { width: 100%; min-width: 0; margin: 0; }
 #log-time-editor button[name=remove] { margin-inline-end: auto; }
+.log-task-categories { margin-block: 12px; }
+.log-task-categories summary { cursor: pointer; }
+.log-task-categories p { margin: 6px 0; font-size: .875em; color: var(--text-sec-color); }
+.log-task-categories > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 10px;
+}
+#log-time-editor .log-task-categories label { grid-column: 1; margin: 0; }
+#log-time-editor .log-task-categories select { width: 100%; min-width: 0; margin: 0; }
 #log-time-editor footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
 #log-time-editor footer button { margin: 0; align-self: center; }
 #log-time-editor .log-time-error:empty { display: none; }

@@ -102,9 +102,20 @@ textarea,
 }
 
 .pure-button,
-.modal__btn:not(.modal__btn-primary) {
+.modal__btn:not(.modal__btn-primary, .modal__btn-danger) {
   color: var(--button-color);
   background-color: var(--button-bg);
+}
+
+.modal__btn-danger {
+  --hover-fill: rgb(0 0 0 / 8%);
+  --active-fill: rgb(0 0 0 / 16%);
+  color: white;
+  background-color: var(--theme-color-error-bg);
+}
+
+@media (forced-colors: active) {
+  .modal__btn:focus-visible { outline: 2px solid Highlight; }
 }
 
 #add-form.focus-within {

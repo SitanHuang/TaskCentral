@@ -1,5 +1,4 @@
 let _log_con;
-let _log_mtime;
 let _log_daily_stamp;
 let _log_range;
 
@@ -17,6 +16,7 @@ function _ui_log_show_pane(pane) {
 
 function ui_menu_select_log() {
   _log_con = $('.content-container > div.log');
+  ui_log_init_color_mode();
 
   let target_provider = () => LOG_QUERY;
   let callback_provider = () => ui_log_render;
@@ -24,16 +24,14 @@ function ui_menu_select_log() {
   const saved = history.state?.log;
   if (saved) {
     LOG_QUERY = saved.query;
-    _log_mtime = back.mtime;
     _log_range = { from: LOG_QUERY.queries[0].from, to: LOG_QUERY.queries[0].to };
     _ui_log_render_calendar(saved.calendar, true);
     _ui_log_render_daily_change(saved.day);
     _ui_log_show_pane(saved.pane);
     _log_scroller.scrollTop = saved.top;
     ui_log_remember();
-  } else if (_log_mtime != (_log_mtime = back.mtime))
-    ui_log_render();
-  else ui_log_remember();
+  } else if (_log_daily_stamp != null) _ui_log_rerender();
+  else ui_log_render();
 
   ui_filter_update_holders(target_provider, callback_provider);
 }
@@ -94,11 +92,6 @@ function ui_log_scope_project(path, includeChildren = false) {
 }
 
 LOG_CAL_HEIGHT = 50 * 24; // log/zoom.js changes this with the zoom level
-function _ui_log_shift_day(stamp, days) {
-  const d = new Date(stamp);
-  return d.setDate(d.getDate() + days);
-}
-
 async function _ui_log_render_calendar(stamp, keepScroll) {
   const range = LOG_QUERY.queries[0];
   const start = range.from || (range.to && _ui_log_shift_day(range.to, -7)) || LOG_DEFAULT_QUERY.queries[0].from;
@@ -187,11 +180,7 @@ async function _ui_log_render_calendar(stamp, keepScroll) {
 
       let $p = $(document.createElement('period'));
 
-      let proj = project_display_style(period.task.project);
-
-      $p.css('background', proj.color)
-        .css('color', proj.fontColor)
-        .css('top', LOG_CAL_HEIGHT * percOfDay)
+      $p.css('top', LOG_CAL_HEIGHT * percOfDay)
         .css('height', height)
         .attr(
           'title',
@@ -210,6 +199,7 @@ async function _ui_log_render_calendar(stamp, keepScroll) {
     $day.appendTo(content);
   }
 
+  ui_log_color_panel(container);
   _ui_log_mark_future();
 
   // make gridlines
@@ -250,7 +240,6 @@ function _ui_log_render_daily_change(stamp) {
   ).sort((a, b) => b.from - a.from);
 
   let container = _log_con.find('daily');
-  ui_log_day_breakdown(container, periods);
 
   container.find('.title').text(_log_day_format.format(date));
   const dates = _log_con.find('.log-day-button');
@@ -276,7 +265,7 @@ function _ui_log_render_daily_change(stamp) {
   for (let period of periods) {
     total += period.to - period.from;
 
-    let $p = $(document.createElement('period'));
+    let $p = $(document.createElement('period')).data('log', period);
     $p.html(
       `
       <button type="button" class="log-entry"><name></name></button>
@@ -285,7 +274,7 @@ function _ui_log_render_daily_change(stamp) {
     $p.find('name').text(period.task.name);
 
     let proj = period.task.project;
-    if (proj) {
+    if (proj && proj != 'default') {
       const filter = $('<button type="button" class="log-project"></button>')
         .attr('aria-label', 'Filter by project ' + proj)
         .append(project_create_chip(proj))
@@ -304,5 +293,6 @@ function _ui_log_render_daily_change(stamp) {
     $p.appendTo(content);
   }
 
+  ui_log_color_panel(container);
   _ui_log_stats(container, periods.length, total);
 }

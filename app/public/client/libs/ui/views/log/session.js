@@ -36,6 +36,17 @@ function ui_log_edit_time(period, deleting = false) {
     new Date(stamp - new Date(stamp).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const originalStart = localValue(period.start);
   const originalEnd = localValue(period.end);
+  const originalOverrides = { area: period.task.area || '', kind: period.task.kind || '' };
+  const overrides = { ...originalOverrides };
+  const categoryFields = form.querySelector('.log-task-categories');
+  categoryFields.open = false;
+  function renderOverrides() {
+    ui_plan_override_fields(categoryFields, { ...period.task, ...overrides }, (name, value) => {
+      overrides[name] = value;
+      renderOverrides();
+    });
+  }
+  renderOverrides();
 
   dialog.querySelector('#log-time-task').textContent = period.task.name;
   const categories = dialog.querySelector('.log-time-categories');
@@ -139,11 +150,25 @@ function ui_log_edit_time(period, deleting = false) {
       error.textContent = 'These times would cross another entry in the task log.';
       return;
     }
+    const changed = Object.keys(overrides).filter(name => overrides[name] != originalOverrides[name]);
+    if (changed.some(name => (current.task[name] || '') != originalOverrides[name])) {
+      error.textContent = 'The task classification changed. Reopen the session to edit it.';
+      return;
+    }
     dialog.close();
-    if (from == current.start && to == current.end) return;
+    const timeChanged = from != current.start || to != current.end;
+    if (!changed.length && !timeChanged) return;
+    for (const name of changed) {
+      if (overrides[name]) current.task[name] = overrides[name];
+      else delete current.task[name];
+    }
     if (from != current.start) _ui_log_entries_apply(current, 's', from, to);
     if (!running && to != current.end) _ui_log_entries_apply(current, 'e', from, to);
-    await _ui_log_commit(current.task);
+    if (timeChanged) await _ui_log_commit(current.task);
+    else {
+      back.set_dirty();
+      await _ui_log_rerender();
+    }
     const button = [...document.querySelectorAll('.log-entry-time')].find(el =>
       el.dataset.task == current.task.id && +el.dataset.startIndex == current.si);
     (button || document.querySelector('daily .title')).focus({ preventScroll: true });

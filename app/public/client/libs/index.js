@@ -1,11 +1,11 @@
-const RELEASE_DATE = '20261207';
+const RELEASE_DATE = '20261207R3';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 
 // Group user-visible changes by their release day, newest first.
 const RELEASE_NOTES = {
   '2026-12-07': [
-    'In Log, use the pencil to adjust a session’s times or the trash button to delete it. Expand the day’s time breakdown to see how much time went to each planning area and kind.',
+    'In Log, show recorded time by project, area, or kind. Expand a total to find its sessions. Use the pencil to adjust the recorded time or change the task’s area and kind. Use the trash button to delete a session.',
   ],
   '2026-12-06': [
     'Plan a day, week, month or custom period. Drag a task into another period to plan it in both. Home remembers your planning period and shows how recorded time was divided between areas.',

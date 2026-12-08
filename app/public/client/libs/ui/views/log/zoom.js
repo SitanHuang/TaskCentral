@@ -60,10 +60,13 @@ function _ui_log_wheel(e) {
   w.acc = 0;
 }
 
+function _ui_log_shift_day(stamp, days) {
+  const d = new Date(stamp);
+  return d.setDate(d.getDate() + days);
+}
+
 function _ui_log_next_day(t) {
-  const d = new Date(t);
-  d.setDate(d.getDate() + 1);
-  return d.getTime();
+  return _ui_log_shift_day(t, 1);
 }
 
 // matches the top offset that log.js gives each block

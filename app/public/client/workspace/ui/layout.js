@@ -25,13 +25,7 @@ function ui_update_primaryColor() {
   const color = back?.data?.settings?.primaryColor || APP_DEFAULT_PRIMARY_COLOR;
   const root = document.documentElement.style;
   root.setProperty('--app-primary-color', color);
-  const { r, g, b } = d3.rgb(color);
-  const linear = [r, g, b].map(channel => {
-    const value = channel / 255;
-    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
-  });
-  const luminance = .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
-  root.setProperty('--timer-foreground', luminance > .179 ? 'black' : 'white');
+  root.setProperty('--timer-foreground', contrastingTextColor(color));
 }
 
 let _ui_keydown_shift = false;

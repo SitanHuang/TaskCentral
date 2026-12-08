@@ -111,6 +111,7 @@ function ui_workspace_open(id) {
   }
   document.getElementById('view-title').textContent = title;
   document.getElementById('home-mode-button').hidden = id != 'home';
+  document.getElementById('log-color-control').hidden = id != 'log';
   document.getElementById('home-find-task').hidden = id != 'home';
   document.getElementById('more-views').classList.toggle('secondary-active', !!view.closest('#more-menu'));
   ui_workspace_project_path(id == 'home' ? HOME_QUERY.__project?.path : id == 'log' ? LOG_QUERY.__project : null);

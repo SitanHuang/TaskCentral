@@ -1,3 +1,41 @@
+.log > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.log-color-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+
+.editor-path .log-color-control {
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+.log-color-control[hidden] { display: none; }
+
+@media (max-width: 600px) {
+  .editor-path .log-color-control > span { display: none; }
+  .editor-path:has(#log-color-control:not([hidden])) .plan-seg { height: auto; }
+  .editor-path:has(#log-color-control:not([hidden])) .pure-button { padding-inline: 7px; }
+  .editor-path:has(#log-color-control:not([hidden])):has(#editor-project:not([hidden])) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  #log-color-control:not([hidden]) ~ #editor-project:not([hidden]) { order: 1; flex-basis: 100%; }
+}
+
+@container editor (min-width: 860px) {
+  .log > header:has(.log-pane-switch) { display: none; }
+}
+
 .log-breakdown {
   flex: none;
   padding: 0 10px;
@@ -10,44 +48,100 @@
   cursor: pointer;
 }
 
-.log-breakdown-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
-  gap: 8px 16px;
-  max-height: 28vh;
+.log-distribution {
+  display: inline-flex;
+  width: min(40%, 12em);
+  height: .55em;
+  margin-inline-start: .75em;
+  overflow: hidden;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.log-distribution > span + span { box-shadow: inset 1px 0 var(--body-bg); }
+
+.log-groups {
+  max-height: 24vh;
   overflow: auto;
-  padding-bottom: 8px;
-}
-
-.log-breakdown h4 {
-  margin: 0 0 4px;
-  font-size: inherit;
-}
-
-.log-breakdown dl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 6px;
   margin: 0;
+  padding-block-end: 7px;
 }
 
-.log-breakdown dt {
-  margin: 0;
+.log-groups summary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.log-groups summary::before { content: '▸'; font-size: .8em; }
+.log-groups details[open] > summary::before { content: '▾'; }
+.log-group-name { overflow-wrap: anywhere; }
+.log-group-time { margin-inline-start: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.log-contributions { margin: 0 0 4px; padding: 0 0 0 16px; list-style: none; }
+.log-contributions button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 24px;
+  padding: 3px 4px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: start;
   overflow-wrap: anywhere;
+  cursor: pointer;
 }
+.log-contributions small { color: var(--text-sec-color); }
+.log-contributions button:hover, .log-groups summary:hover { background: var(--hover-fill); }
 
-.log-breakdown dt::before {
+.log-group-name::before, .log-category::before {
   content: '';
   display: inline-block;
   width: .6em;
   height: .6em;
-  margin-inline-end: .45em;
+  margin-inline-end: .4em;
   border-radius: 50%;
-  background: var(--category-color, currentColor);
+  background: var(--category-color);
 }
 
-.log-breakdown dd {
-  margin: 0;
+.log daily .log-duration {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .45em;
+  min-width: 0;
+  max-width: 100%;
   text-align: end;
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Classic includes seconds in its time range and may need a second line on phones. */
+.log:not([data-color-by="project"]) .log-session-line {
+  flex-wrap: wrap;
+}
+.log-session-line .log-session-actions { flex: none; }
+.log:not([data-color-by="project"]) .log-session-line .log-duration {
+  flex: 1 1 7em;
+}
+
+.log-category {
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.log:not([data-color-by="project"]) daily project {
+  background: transparent;
+  color: var(--text-sec-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

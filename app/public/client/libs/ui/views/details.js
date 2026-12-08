@@ -610,30 +610,13 @@ function ui_detail_unsnooze() {
 
 /** Area/Kind selects: "Auto" follows the project; a choice sets an override */
 function _ui_detail_render_plan_overrides(task) {
-  const fill = (name, items, auto) => {
-    const select = _home_detail_form.find(`select[name=${name}]`);
-
-    select.html('').append(
-      $('<option value="">').text(`Auto${auto ? ` (${auto.name})` : ''}`),
-      items.map(x => $('<option>').val(x.id).text(x.name))
-    );
-    select.val(items.some(x => x.id == task[name]) ? task[name] : '');
-
-    select[0].onchange = () => {
-      if (!_selected_task) return;
-
-      if (select.val())
-        _selected_task[name] = select.val();
-      else
-        delete _selected_task[name];
-
-      _ui_home_details_signal_changed();
-      _ui_detail_render_plan_overrides(_selected_task);
-    };
-  };
-
-  fill('area', area_list(), area_of_auto(task));
-  fill('kind', kind_list(), kind_get(area_of(task)?.kind));
+  ui_plan_override_fields(_home_detail_form[0], task, (name, value) => {
+    if (!_selected_task) return;
+    if (value) _selected_task[name] = value;
+    else delete _selected_task[name];
+    _ui_home_details_signal_changed();
+    _ui_detail_render_plan_overrides(_selected_task);
+  });
 }
 
 function _ui_detail_render_dependsOn(task) {
