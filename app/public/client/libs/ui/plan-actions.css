@@ -1,0 +1,87 @@
+.board-period-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.board-period-heading > div { min-width: 0; }
+.board-period-heading .board-total { float: none; margin-inline-start: 6px; }
+.board-period-add, .board-task-dialog button:not(.suggest-row), .board-move, .home-drag {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.board-period-add, .board-move, button.home-drag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-height: 28px;
+  border-radius: var(--radius-ctl);
+}
+.board-period-add { padding: 1px 6px; white-space: nowrap; }
+.board-move, button.home-drag { min-width: 26px; padding: 0; }
+.board-period-add:hover, .board-move:hover, button.home-drag:hover, .board-task-dialog button:hover:enabled {
+  background: var(--hover-fill);
+}
+.board-task-dialog {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--radius-overlay);
+  background: var(--surface-overlay);
+  color: var(--text-color);
+  box-shadow: var(--elev-shadow);
+  font: 14px/1.4 var(--default-family);
+}
+.board-task-dialog::backdrop { background: transparent; }
+.board-task-dialog header, .board-task-dialog label { display: flex; align-items: center; gap: 8px; }
+.board-task-dialog header { justify-content: space-between; padding-left: 5px; }
+.board-task-dialog header strong { overflow-wrap: anywhere; }
+.board-task-dialog button[data-close] { min-width: 30px; min-height: 30px; font-size: 20px; }
+.board-dialog-periods { display: grid; padding-block: 4px; border-block: 1px solid var(--hairline); }
+.board-dialog-order { display: flex; gap: 8px; padding-block: 4px; }
+.board-dialog-periods button, .board-dialog-order button, .plan-create-task { min-height: 30px; padding: 4px 6px; text-align: start; }
+.board-dialog-order button:disabled { opacity: .45; cursor: default; }
+.board-task-dialog label { padding: 5px; }
+.board-task-dialog select { flex: 1; min-width: 0; }
+.board-task-dialog small { display: block; padding: 0 5px 3px; color: var(--text-sec-color); }
+.plan-task-picker { width: min(390px, calc(100vw - 16px)); }
+.plan-task-picker input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-block: 4px;
+  padding: 6px 8px;
+  color: var(--text-color);
+  background: var(--body-bg);
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--radius-ctl);
+  font: inherit;
+}
+.plan-task-picker .suggest-list { max-height: min(36dvh, 300px); border: 0; box-shadow: none; padding: 0; }
+.plan-task-picker .suggest-row { min-height: 32px; }
+.plan-task-picker .suggest-row:disabled { opacity: .65; cursor: default; }
+.plan-task-picker .suggest-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-task-dialog .plan-create-task:not([hidden]) {
+  display: block;
+  width: 100%;
+  border-top: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  .board-task-dialog { inset: 8dvh 0 auto; margin-inline: auto; max-height: 80dvh; }
+  .board-task-dialog::backdrop { background: rgb(0 0 0 / .32); }
+}
+@media (pointer: coarse) {
+  .board-task-dialog button, .plan-task-picker .suggest-row { min-height: 40px; }
+  .board-period-add, .board-move, button.home-drag { min-width: 32px; min-height: 32px; }
+}

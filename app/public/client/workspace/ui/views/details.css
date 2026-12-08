@@ -145,6 +145,12 @@
   vertical-align: middle;
 }
 
+.task-detail .textarea[name="notes"],
+.task-detail .TinyMDE {
+  resize: vertical;
+  overflow: auto;
+}
+
 .task-detail .textarea[name="notes"] {
   font-family: var(--mono-family);
 }

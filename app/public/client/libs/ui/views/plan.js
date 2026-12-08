@@ -77,12 +77,10 @@ $(document).on('dragend', () => {
 //              Shared board
 // =========================================
 
-class PlanBoard extends View {
+class PlanBoard extends PlanBoardControls {
   constructor(root, state = {}) {
     super(root, Object.assign({
       worked: localStorage.plan_show_worked == '1', // show unplanned work in boxes
-      adding: null,       // "column:area" of the box with an open add input
-      moving: null,       // { id, from, top, left } while the move menu is open
     }, state));
 
     this.bindDrag();
@@ -92,7 +90,7 @@ class PlanBoard extends View {
     const scope = localStorage.plan_scope || 'week';
     const customKey = localStorage.plan_custom_key || null;
     if (scope != this.state.scope || customKey != this.state.customKey)
-      Object.assign(this.state, { scope, customKey, anchor: null, pane: null, adding: null, moving: null });
+      Object.assign(this.state, { scope, customKey, anchor: null, pane: null });
     this.render();
   }
 
@@ -141,7 +139,7 @@ class PlanBoard extends View {
 
   setScope(scope) {
     localStorage.plan_scope = scope;
-    this.set({ scope, anchor: null, pane: null, adding: null, moving: null });
+    this.set({ scope, anchor: null, pane: null });
   }
 
   selectCustom(customKey) {
@@ -149,21 +147,23 @@ class PlanBoard extends View {
       localStorage.plan_custom_key = customKey;
     else
       localStorage.removeItem('plan_custom_key');
-    this.set({ customKey, pane: null, moving: null, adding: null });
+    this.set({ customKey, pane: null });
   }
 
   pickCustom(_, select) {
     this.selectCustom(select.value);
   }
 
-  async newCustom() {
+  async newCustom(taskId) {
     const name = await ui_prompt('Plan name (e.g., China trip):');
     if (!name?.trim()) return;
 
     const range = await _ui_plan_prompt_range();
     if (!range) return;
 
-    this.selectCustom(plan_custom_new(name.trim(), ...range));
+    const key = plan_custom_new(name.trim(), ...range);
+    if (taskId) plan_move_task(taskId, null, plan_custom_period(key));
+    this.selectCustom(key);
   }
 
   async editCustom() {
@@ -209,12 +209,10 @@ class PlanBoard extends View {
       .map(id => back.data.tasks[id]).filter(t => t));
     const reviews = columns.map((p, i) => shown.includes(i) && p.from <= timestamp() ? plan_review(p) : null);
 
-    // the hint about dragging goes on the first column without a plan
-    this.hintCol = columns.findIndex(p => plan_is_empty(plan_get(p.key)));
-
     // one row per area, and one for planned tasks without an area
     const rows = area_list().map(a => a.id);
-    if (shown.some(i => plans[i].some(t => !area_of(t))))
+    if (!rows.length || shown.some(i => plans[i].some(t => !area_of(t)) ||
+      (this.state.worked && this.unplannedWork(reviews[i], plans[i], null).length)))
       rows.push(null);
 
     return html`
@@ -239,22 +237,22 @@ class PlanBoard extends View {
       .map(([t]) => t);
   }
 
-  hintText() {
-    return 'Drag tasks from the backlog into an area to plan them.';
-  }
-
   columnHeadTemplate(period, i, review) {
     const carried = plan_carried(plan_get(period.key)).length;
 
     return html`
       <div class="board-col-head" data-col="${i}">
-        <div>
-          <b>${period.scope == 'custom' ? plan_period_label(period) : _ui_plan_relative_name(period)}</b>
-          <small>${period.scope == 'custom' ?
-            `${new Date(period.from).toLocaleDateString()} – ${new Date(period.to - 1).toLocaleDateString()}` :
-            plan_period_label(period)}</small>
-          ${review ? html`<span class="board-total"
-            title="${_ui_plan_hours(review.planned)} of it on planned tasks">${_ui_plan_hours(review.total)}${_ui_plan_is_current(period) ? ' so far' : ''}</span>` : ''}
+        <div class="board-period-heading">
+          <div>
+            <b>${period.scope == 'custom' ? plan_period_label(period) : _ui_plan_relative_name(period)}</b>
+            <small>${period.scope == 'custom' ?
+              `${new Date(period.from).toLocaleDateString()} – ${new Date(period.to - 1).toLocaleDateString()}` :
+              plan_period_label(period)}</small>
+            ${review ? html`<span class="board-total"
+              title="${_ui_plan_hours(review.planned)} of it on planned tasks">${_ui_plan_hours(review.total)}${_ui_plan_is_current(period) ? ' so far' : ''}</span>` : ''}
+          </div>
+          <button type="button" class="board-period-add" data-action="startAdd" data-arg="${i}"
+            aria-label="Add task · ${_ui_plan_relative_name(period)}"><i class="fa fa-plus" aria-hidden="true"></i> Add task</button>
         </div>
         ${review?.total ? html`
           <div class="board-kinds">
@@ -265,8 +263,7 @@ class PlanBoard extends View {
           <div class="board-kind-names">
             ${review.kinds.map(({ kind, ms }) => html`<span>${kind?.name || 'Unlabeled'} ${_ui_plan_hours(ms)}</span>`)}
           </div>` : ''}
-        ${carried ? html`<div class="plan-hint">${carried} carried over from the ${period.scope} before.</div>` :
-          i === this.hintCol ? html`<div class="plan-hint proMode-hide">${this.hintText()}</div>` : ''}
+        ${carried ? html`<div class="plan-hint">${carried} carried over from the ${period.scope} before.</div>` : ''}
       </div>`;
   }
 
@@ -283,23 +280,16 @@ class PlanBoard extends View {
           <span class="dot" style="background: ${area?.color || 'transparent'}"></span>
           <span class="name">${area?.name || 'No area'}</span>
           ${hours ? html`<span class="hours">${_ui_plan_hours(hours)}</span>` : ''}
-          ${area ? html`<i class="fa fa-plus" data-action="startAdd" data-arg="${cell}" title="Add a task here"></i>` : ''}
           <span class="board-area-share" role="meter" aria-label="${area?.name || 'No area'} share of tracked time"
             aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${allocation}">
             <span style="width: ${share}%; background: ${area?.color || 'var(--text-sec-color)'}"></span>
           </span>
         </div>
-        ${tasks.map(t => html`<div class="plan-task" data-task="${t.id}" data-play="1" data-move="1"
+        ${tasks.map(t => html`<div class="plan-task" data-task="${t.id}" data-play="1"
           data-hours="${review ? review.byTask.get(t) || 0 : ''}"></div>`)}
         ${unplanned.length ? html`<div class="board-also">Also worked on</div>` : ''}
         ${unplanned.map(t => html`<div class="plan-task" data-task="${t.id}" data-play="1" data-ghost="1"
           data-hours="${review.byTask.get(t)}"></div>`)}
-        ${this.state.adding == cell ? html`
-          <div class="plan-add">
-            <i class="fa fa-plus"></i>
-            <input type="text" data-enter="addTask" data-arg="${cell}" data-key="add-${cell}"
-              placeholder="Add to ${area.name}…" autocomplete="off">
-          </div>` : ''}
       </div>`;
   }
 
@@ -308,26 +298,6 @@ class PlanBoard extends View {
       <button class="pure-button ${this.state.worked ? 'active' : ''}" data-action="toggleWorked"
         aria-pressed="${String(this.state.worked)}" title="Show tasks worked on without being planned">
         <i class="fa fa-clock-rotate-left"></i></button>`;
-  }
-
-  /** plans a task for the periods it isn't in yet, or removes it from the box it's in */
-  menuTemplate(columns) {
-    const m = this.state.moving;
-    if (!m) return '';
-
-    const name = p => p.scope == 'custom' ? plan_period_label(p) : _ui_plan_relative_name(p).toLowerCase();
-    const others = columns.map((p, i) => i)
-      .filter(i => !plan_tasks(plan_get(columns[i].key)).includes(m.id));
-
-    return html`
-      <div class="board-menu-backdrop" data-action="closeMenu"></div>
-      <div class="board-menu" style="top: ${m.top}px; left: ${m.left}px">
-        ${others.map(i => html`
-          <button data-action="planFor" data-arg="${i}">Plan for ${name(columns[i])}</button>`)}
-        ${m.from !== null ? html`
-          <button data-action="unplanFrom">Remove from ${name(columns[m.from])}</button>` : ''}
-        ${!others.length && m.from === null ? html`<p class="plan-empty">Planned in every period shown.</p>` : ''}
-      </div>`;
   }
 
   /** placeholders become the shared task row, plus board-specific bits */
@@ -360,13 +330,13 @@ class PlanBoard extends View {
               title="Mark complete"></i>
           </div>`));
 
-      if (el.dataset.move)
-        $primary.append(`<i class="fa fa-up-down-left-right board-move" title="Plan for…"
-          data-action="openMenu" data-arg="${task.id}"></i>`);
+      $primary.append(String(html`<button type="button" class="board-move" title="Plan task…"
+        aria-label="Plan ${task.name}" aria-haspopup="dialog" data-action="openMenu" data-arg="${task.id}">
+        <i class="fa fa-ellipsis" aria-hidden="true"></i></button>`));
 
       $row.find('name').attr('title', task.name);
       if (el.dataset.ghost)
-        $row.attr('title', 'Not planned, but worked on in this period. Drag it into a box to plan it.');
+        $row.attr('title', 'Not planned, but worked on in this period. Use the planning menu to add it.');
 
       const col = $(el).closest('[data-col]').data('col');
       $row.attr('draggable', 'true')
@@ -436,7 +406,7 @@ class PlanBoard extends View {
     }
 
     _plan_drag = null;
-    this.render();
+    this.refreshBoard();
   }
 
   // -------------------------- actions --------------------------
@@ -449,59 +419,6 @@ class PlanBoard extends View {
   toggleWorked() {
     localStorage.plan_show_worked = this.state.worked ? '0' : '1';
     this.set({ worked: !this.state.worked });
-  }
-
-  openMenu(id, el) {
-    const root = this.$root[0].getBoundingClientRect();
-    const rect = el.getBoundingClientRect();
-    const col = $(el).closest('[data-col]').data('col');
-
-    this.set({ moving: {
-      id,
-      from: col === 'backlog' ? null : +col,
-      top: rect.bottom - root.top + this.$root[0].scrollTop,
-      left: Math.max(4, Math.min(rect.right - root.left - 160, root.width - 164)),
-    } });
-  }
-
-  closeMenu() {
-    this.set({ moving: null });
-  }
-
-  planFor(i) {
-    const { id } = this.state.moving;
-    this.state.moving = null;
-
-    plan_move_task(id, null, this.columns()[+i]);
-    this.render();
-  }
-
-  unplanFrom() {
-    const { id, from } = this.state.moving;
-    this.state.moving = null;
-
-    plan_move_task(id, this.columns()[from], null);
-    this.render();
-  }
-
-  startAdd(cell) {
-    this.set({ adding: this.state.adding == cell ? null : cell });
-    this.$root.find(`[data-key="add-${cell}"]`).focus();
-  }
-
-  addTask(cell, input) {
-    const [col, areaId] = cell.split(':');
-    const task = ui_quickadd_create_task(input.value, {
-      project: plan_area_default_project(areaId),
-    });
-    if (!task) return;
-
-    if (area_of(task)?.id != areaId)
-      task.area = areaId;
-
-    plan_move_task(task.id, null, this.columns()[+col]);
-    input.value = '';
-    this.render();
   }
 
   /** snoozed tasks come back when the next day, week or month starts */
@@ -573,7 +490,6 @@ class PlanView extends PlanBoard {
             Custom plans cover a date range of your choosing, such as a trip.
             <button type="button" class="text-action" data-action="newCustom">Create one</button>
           </p>`}
-        ${this.menuTemplate(columns)}
       </div>
     `;
   }
@@ -621,7 +537,7 @@ class PlanView extends PlanBoard {
       .sort((a, b) => (task_calc_importance(b) - task_calc_importance(a)) || (b.created - a.created));
     const quiet = plan_quiet_tasks().filter(x => keep(x.task) && free(x.task));
 
-    const row = t => html`<div class="plan-task" data-task="${t.id}" data-play="1" data-move="1"></div>`;
+    const row = t => html`<div class="plan-task" data-task="${t.id}" data-play="1"></div>`;
     const now = timestamp();
 
     return html`
@@ -642,7 +558,7 @@ class PlanView extends PlanBoard {
             ${quiet.length ? html`<span class="hours">${quiet.length}</span>` : ''}
           </div>
           <div class="board-panel-body">
-            ${quiet.length ? quiet.map(x => html`<div class="plan-task" data-task="${x.task.id}" data-move="1"
+            ${quiet.length ? quiet.map(x => html`<div class="plan-task" data-task="${x.task.id}"
               data-quiet="${Math.floor((now - x.last) / 8.64e+7)}"></div>`) : html`
               <p class="plan-empty">Open tasks without dates show up here after ${PLAN_QUIET_DAYS} days without any activity.</p>`}
           </div>
@@ -674,11 +590,11 @@ class PlanView extends PlanBoard {
   }
 
   shift(n) {
-    this.set({ anchor: plan_shift(this.columns()[0], +n).from, adding: null });
+    this.set({ anchor: plan_shift(this.columns()[0], +n).from });
   }
 
   today() {
-    this.set({ anchor: timestamp(), adding: null });
+    this.set({ anchor: timestamp() });
   }
 
   toggleChart() {
@@ -732,10 +648,6 @@ function ui_home_plan_render() {
 }
 
 class HomePlanPane extends PlanBoard {
-  hintText() {
-    return 'Drag tasks from the list into an area to plan them.';
-  }
-
   openTask(task) {
     ui_detail_select_task(task);
   }
@@ -763,7 +675,6 @@ class HomePlanPane extends PlanBoard {
             </section>`)}
         </div>
       </div>
-      ${this.menuTemplate(columns)}
     `;
   }
 
@@ -845,11 +756,3 @@ class PlanNotice extends View {
     this.render();
   }
 }
-
-// Esc closes a board's move menu
-$(document).on('keydown', e => {
-  if (e.key != 'Escape') return;
-
-  for (const board of [_plan_view, _home_plan])
-    if (board?.state.moving) board.closeMenu();
-});

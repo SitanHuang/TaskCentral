@@ -240,42 +240,6 @@
   font-size: 0.8rem;
 }
 
-/* ---------------- planning menu ---------------- */
-
-.board-task-dialog {
-  position: fixed;
-  inset: auto;
-  width: min(290px, calc(100vw - 16px));
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-  margin: 0;
-  padding: 8px;
-  border: 1px solid var(--chrome-border);
-  border-radius: var(--radius-ctl);
-  background: var(--surface-overlay);
-  color: var(--text-color);
-  box-shadow: var(--elev-shadow);
-}
-.board-task-dialog::backdrop { background: transparent; }
-.board-task-dialog header, .board-task-dialog label { display: flex; align-items: center; gap: 8px; }
-.board-task-dialog header { justify-content: space-between; padding-left: 5px; }
-.board-task-dialog header strong { overflow-wrap: anywhere; font-weight: 600; }
-.board-dialog-periods { display: grid; border-block: 1px solid var(--hairline); margin-block: 5px; padding-block: 4px; }
-.board-dialog-periods button, .board-already {
-  min-height: 32px;
-  padding: 5px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.board-dialog-periods button:hover { background: var(--hover-fill); }
-.board-already, .board-task-dialog small { color: var(--text-sec-color); }
-.board-task-dialog label { padding: 4px 5px; }
-.board-task-dialog select { flex: 1; min-width: 0; max-width: 100%; color: var(--text-color); background: var(--body-bg); }
-.board-task-dialog small { display: block; padding: 0 5px 4px; }
-
 .board-quiet .quiet-toggle {
   width: 100%;
   border: 0;

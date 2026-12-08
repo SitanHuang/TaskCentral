@@ -227,6 +227,9 @@ function _ui_log_stats(panel, count, total) {
 
 function _ui_log_render_daily_change(stamp) {
   _log_daily_stamp = stamp;
+  const future = stamp > midnight();
+  _log_con.find('.log-add-time').prop('disabled', future);
+  _log_con.find('.log-save-feedback').text(future ? 'Choose today or an earlier day to add time.' : '');
   if (_ui_menu_current_menu == 'log') {
     ui_workspace_project_path(LOG_QUERY.__project);
     ui_explorer_projects();

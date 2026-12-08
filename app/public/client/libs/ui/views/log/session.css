@@ -3,7 +3,7 @@
   align-items: center;
 }
 .log-session-actions { gap: 3px; max-width: 100%; }
-.log .log-session-actions button {
+.log-session-actions button {
   min-width: 0;
   min-height: 24px;
   border: 0;
@@ -14,13 +14,15 @@
   font: inherit;
   cursor: pointer;
 }
-.log .log-session-actions .log-entry-delete { justify-content: center; min-width: 24px; }
-.log .log-session-actions i { font-size: 1em; line-height: 1; }
-.log .log-session-actions button:hover { color: var(--text-color); background: var(--hover-fill); }
-.log .log-session-actions button:focus-visible { outline: 2px solid var(--app-primary-color); outline-offset: -2px; }
+.log-session-actions .log-entry-delete { justify-content: center; min-width: 24px; }
+.log-session-actions i { font-size: 1em; line-height: 1; }
+.log-session-actions button:hover { color: var(--text-color); background: var(--hover-fill); }
+.log-session-actions button:focus-visible { outline: 2px solid var(--app-primary-color); outline-offset: -2px; }
 
 #log-time-editor {
-  width: min(360px, calc(100% - 24px));
+  box-sizing: border-box;
+  width: min(398px, calc(100vw - 20px));
+  max-width: none;
   color: var(--text-color);
   background: var(--surface-overlay);
   border: 1px solid var(--chrome-border);
@@ -40,6 +42,11 @@
 }
 #log-time-editor label { grid-column: 1 / -1; }
 #log-time-editor input { width: 100%; min-width: 0; margin: 0; }
+@media (max-width: 420px) {
+  #log-time-editor .log-time-field > label { grid-column: 1; grid-row: 1; margin: 0; }
+  #log-time-editor .log-time-field > button { grid-column: 2; grid-row: 1; }
+  #log-time-editor .log-time-field > input { grid-column: 1 / -1; grid-row: 2; }
+}
 #log-time-editor button[name=remove] { margin-inline-end: auto; }
 .log-task-categories { margin-block: 12px; }
 .log-task-categories summary { cursor: pointer; }
@@ -55,3 +62,35 @@
 #log-time-editor footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
 #log-time-editor footer button { margin: 0; align-self: center; }
 #log-time-editor .log-time-error:empty { display: none; }
+
+.log-add-picker:empty { display: none; }
+.log-add-picker .log-picker {
+  position: static;
+  display: block;
+  width: auto;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.log-add-picker .log-picker-head { display: flex; align-items: center; justify-content: space-between; }
+.log-add-picker ul { margin: 6px 0; padding: 0; list-style: none; max-height: 35vh; overflow: auto; }
+.log-add-picker li { padding: 5px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.log-add-picker li:is(.sel, [aria-selected=true]) { background: var(--selected-bg); }
+.log-add-picker li small { margin-inline-start: auto; color: var(--text-sec-color); }
+.log-add-picker li span { overflow-wrap: anywhere; }
+.log .log-add-time { flex: none; margin: 2px 6px; }
+.log-save-feedback { padding: 2px 6px; font-size: 13px; }
+.log-save-feedback:empty { display: none; }
+.task-history { min-width: 0; }
+.task-history-entries { margin: 5px 0; padding: 0; list-style: none; max-height: 17rem; overflow: auto; }
+.task-history-entries li {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px;
+  padding: 3px 1px; border-bottom: 1px solid var(--hairline);
+  font-size: 13px; overflow-wrap: anywhere;
+}
+.task-history-entries li > time, .task-history-date, .task-history-duration { color: var(--text-sec-color); }
+.task-history-duration { margin-inline-start: auto; }
+.task-history-raw summary { padding-block: 5px; cursor: pointer; color: var(--text-sec-color); font-size: .875em; }
+.task-history-raw textarea { box-sizing: border-box; width: 100%; min-height: 10em; font-family: var(--mono-family); }
+.task-history-raw .edit-log-errors:empty { display: none; }

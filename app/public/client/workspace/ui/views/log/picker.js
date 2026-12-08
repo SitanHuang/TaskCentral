@@ -1,6 +1,6 @@
 /*
  * Task picker for a period drawn on the Log calendar. Open tasks worked on in
- * the last 14 days are listed first, and typing searches all open tasks by
+ * the last 14 days are listed first, and typing also searches completed tasks by
  * name and project. On narrow screens the picker is a bottom sheet.
  */
 class LogTaskPicker extends View {
@@ -9,13 +9,13 @@ class LogTaskPicker extends View {
     this.$root.on('keydown', 'input', e => this.move(e));
   }
 
-  open(anchor, { head, touch, onPick, onCancel }) {
+  open(anchor, { head, touch, onPick, onCancel, host }) {
     Object.assign(this, { touch, onPick, onCancel });
     this.state = { head, q: '', sel: 0, tasks: _ui_log_picker_tasks('') };
 
-    this.$root.appendTo(_log_con);
+    this.$root.appendTo(host || _log_con);
     this.render();
-    this.place(anchor);
+    if (!host) this.place(anchor);
     this.focus();
   }
 
@@ -59,7 +59,7 @@ class LogTaskPicker extends View {
         <span>${this.state.head}</span>
         <button type="button" class="chrome-button" aria-label="Cancel" data-action="cancel"><i class="codicon codicon-close" aria-hidden="true"></i></button>
       </div>
-      <input type="text" placeholder="Search open tasks" role="combobox" aria-label="Search open tasks" aria-controls="log-task-results" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+      <input type="text" placeholder="Search tasks" role="combobox" aria-label="Search tasks" aria-controls="log-task-results" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false"
         value="${this.state.q}" data-key="q" data-input="search" aria-activedescendant="${this.state.tasks.length ? 'log-option-0' : ''}">
       <ul role="listbox" id="log-task-results">${this.items()}</ul>
     `;
@@ -68,13 +68,13 @@ class LogTaskPicker extends View {
   items() {
     const { q, sel, tasks } = this.state;
     if (!tasks.length)
-      return html`<li class="log-picker-empty">${q ? 'No open task matches this search.' : 'Type to search all open tasks.'}</li>`;
+      return html`<li class="log-picker-empty">${q ? 'No task matches this search.' : 'Type to search tasks.'}</li>`;
 
     return tasks.map((task, i) => html`
       <li class="suggest-row" id="log-option-${i}" role="option" aria-selected="${String(i == sel)}" data-action="pick" data-arg="${task.id}">
         <i class="suggest-swatch" style="--suggest-color: ${project_display_color(task.project)}"></i>
         <span>${task.name}</span>
-        <small class="suggest-detail">${task.project || ''}</small>
+        <small class="suggest-detail">${[task.project, task.status == 'completed' && 'Completed'].filter(Boolean).join(' · ')}</small>
       </li>`);
   }
 
@@ -111,26 +111,4 @@ class LogTaskPicker extends View {
   cancel() {
     this.onCancel();
   }
-}
-
-function _ui_log_picker_tasks(q) {
-  const re = q.startsWith('\\v') && fzy_compile_name(q);
-  const matches = re ? task => re.test(task.name) : task_search_matcher(q);
-  const cutoff = timestamp() - 14 * 8.64e+7;
-  const recent = [];
-  const rest = [];
-
-  for (const id in back.data.tasks) {
-    const task = back.data.tasks[id];
-    if (task.status == 'completed' || task.status == 'recur' || (q && !matches(task)))
-      continue;
-    const last = task_get_latest_start_stamp(task) || 0;
-    (last >= cutoff ? recent : rest).push([last, task]);
-  }
-
-  const order = (a, b) => b[0] - a[0];
-  return recent.sort(order)
-    .concat(q ? rest.sort(order) : [])
-    .slice(0, 50)
-    .map(x => x[1]);
 }

@@ -1,9 +1,14 @@
-const RELEASE_DATE = '20261207R3';
+const RELEASE_DATE = '20261208';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 
 // Group user-visible changes by their release day, newest first.
 const RELEASE_NOTES = {
+  '2026-12-08': [
+    'Use Add task in a plan to find an existing task by name or project. On a phone, open a task’s Plan menu to move, copy, reorder, or remove it from a period.',
+    'Use Add time in Log or in a task’s history to record a session. You can edit or delete individual sessions in either place. The raw JSON is available under the task’s history.',
+    'Drag the lower corner of Notes to adjust the height of the editor.',
+  ],
   '2026-12-07': [
     'In Log, show recorded time by project, area, or kind. Expand a total to find its sessions. Use the pencil to adjust the recorded time or change the task’s area and kind. Use the trash button to delete a session.',
   ],

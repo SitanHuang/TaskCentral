@@ -37,6 +37,7 @@
     'libs/ui/views/project_rules.css',
     'workspace/ui/views/plan.css',
     'workspace/ui/views/board.css?layout=planning',
+    'libs/ui/plan-actions.css',
     'libs/ui/quickadd.css?controls=1',
     'workspace/ui/quickadd.css?controls=1',
     'workspace/ui/timer.css?layout=status-timer',

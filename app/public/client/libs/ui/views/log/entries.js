@@ -55,7 +55,7 @@ function _ui_log_gen_periods(tasks, from, to) {
 // A task's log opens with an entry for its creation. Time logged before it
 // moves that entry (and the creation date) back rather than being blocked.
 function _ui_log_is_creation(log, i) {
-  return i == 0 && log[0].type == 'default' && !log[0].note;
+  return i == 0 && log[0]?.type == 'default' && !log[0].note;
 }
 
 // Entries next to and inside a period limit how far its edges can go, since
@@ -101,7 +101,8 @@ function _ui_log_entries_remove(info) {
   // a note such as "Completed." records a status change, and so that entry stays
   if (!task.log[ei].note)
     task.log.splice(ei, 1);
-  task.log.splice(si, 1);
+  if (task.log[si].note) task.log[si].type = 'default';
+  else task.log.splice(si, 1);
 }
 
 // returns an error message, or null once the period is in the log

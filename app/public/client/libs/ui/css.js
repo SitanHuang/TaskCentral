@@ -36,6 +36,7 @@
     'libs/ui/views/project_rules.css',
     'libs/ui/views/plan.css',
     'libs/ui/views/board.css?layout=3',
+    'libs/ui/plan-actions.css',
     'libs/ui/quickadd.css?controls=1',
     'libs/ui/timer.css',
 

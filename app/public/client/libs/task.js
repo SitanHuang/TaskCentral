@@ -646,38 +646,32 @@ function task_validate_log(log) {
   let msg = '';
 
   if (!Array.isArray(log))
-    msg += 'Not an array.\n';
+    return 'Enter a JSON array of log entries.';
 
-  for (let i = 0;i < log.length;i++) {
-    let e = log[i];
-
-    if (!(typeof e === 'object' &&
-      !Array.isArray(e) &&
-      e !== null)) {
-      msg += i + 'th element: not an object.\n';
-      continue;
+  log.forEach((entry, index) => {
+    const prefix = 'Entry ' + (index + 1) + ' ';
+    if (typeof entry != 'object' || !entry || Array.isArray(entry)) {
+      msg += prefix + 'must be an object.\n';
+      return;
     }
-
-    // 1970 - 2100
-    if (!(1 < new Date(e.time) && new Date(e.time) < 4102444800000))
-      msg += i + 'th element: "time" property not a valid timestamp within 1970 - 2100.\n';
-
-    switch (e.type) {
+    if (!(typeof entry.time == 'number' && 1 < entry.time && entry.time < 4102444800000))
+      msg += prefix + 'needs a millisecond timestamp between 1970 and 2100.\n';
+    switch (entry.type) {
       case 'start':
+      case 'default':
       case '+requires':
       case '-requires':
       case '+blocks':
       case '-blocks':
-      case 'default':
         break;
       case 'progress':
-        if (!(0 <= e.progress && e.progress <= 100))
-          msg += i + 'th element: "progress" property not valid integer from 0-100 for type \'progress\'.\n';
+        if (!(entry.progress >= 0 && entry.progress <= 100))
+          msg += prefix + 'needs a progress value from 0 to 100.\n';
         break;
       default:
-        msg += i + 'th element: "type" property not \'start\', \'default\', or \'progress\'.\n';
+        msg += prefix + 'must use start, default, progress, +requires, -requires, +blocks, or -blocks.\n';
     }
-  }
+  });
 
   return msg || null;
 }

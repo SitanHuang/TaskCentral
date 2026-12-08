@@ -25,7 +25,7 @@
     </style>
 
     <!-- the only essential css not to lazy load -->
-    <link rel="stylesheet" href="libs/ui/splash.css?releaseDate=20261207R3" />
+    <link rel="stylesheet" href="libs/ui/splash.css?releaseDate=20261208" />
 
     <script>
       window.onerror = function(message, source, lineno, colno, error) {
@@ -44,7 +44,7 @@
 
     </script>
 
-    <link rel="stylesheet" href="interface/chooser.css?releaseDate=20261207R3">
+    <link rel="stylesheet" href="interface/chooser.css?releaseDate=20261208">
   </head>
   <body data-interface="workspace">
     <div id="splash">
@@ -326,10 +326,9 @@
                 <div class="notes-editor">
                   <div class="markdown-editor" style="display: none;">
                     <div class="markdown-toolbar"></div>
-                    <div class="markdown-input"></div>
+                    <div class="markdown-input" role="textbox" aria-label="Notes" aria-multiline="true"></div>
                   </div>
-                  <span name="notes" class="textarea" contenteditable
-                    style="resize: none;"
+                  <span name="notes" class="textarea" contenteditable role="textbox" aria-label="Notes" aria-multiline="true"
                     onpaste="onPasteFormatRemovalHandler(this, event)"></span>
                 </div>
               </div>
@@ -488,17 +487,18 @@
               </div>
               <div class="pure-control-group recur-hide">
                 <label>Log</label>
-                <textarea readonly name="log" style="height: 7.5em;font-family: var(--mono-family);"></textarea>
-              </div>
-              <div class="pure-control-group recur-hide">
-                <label></label>
-                <div>
-                  <div style="text-align: right;">
-                    <input style="flex-grow: 1;" type="button" value="Cancel" name="edit-log-cancel" class="pure-button">
-                    <input style="flex-grow: 1;" type="button" value="Edit & Recalc timelog" name="edit-log" class="pure-button">
-                  </div>
-                  <pre class="edit-log-errors"></pre>
-                </div>
+                <section class="task-history" aria-label="Task log">
+                  <button type="button" class="pure-button task-add-time">Add time</button>
+                  <ol class="task-history-entries"></ol>
+                  <button type="button" class="pure-button task-history-more" hidden>Show earlier entries</button>
+                  <details class="task-history-raw">
+                    <summary>Raw log (JSON)</summary>
+                    <textarea name="log" aria-label="Task log JSON" spellcheck="false"></textarea>
+                    <p class="edit-log-errors" role="alert"></p>
+                    <button type="button" class="pure-button" name="edit-log-cancel">Cancel</button>
+                    <button type="button" class="pure-button" name="edit-log">Save JSON</button>
+                  </details>
+                </section>
               </div>
               <div class="pure-control-group recur-hide">
                 <div style="width: 100%;text-align: center;">
@@ -538,6 +538,8 @@
             <button type="button" class="pure-button active" aria-pressed="true" aria-controls="log-calendar" onclick="_ui_log_show_pane('calendar')">Calendar</button>
             <button type="button" class="pure-button" aria-pressed="false" aria-controls="log-daily" onclick="_ui_log_show_pane('daily')">Day entries</button>
           </div>
+          <button type="button" class="pure-button log-add-time" onclick="ui_log_choose_time_task()">Add time</button>
+          <span class="log-save-feedback" role="status"></span>
         </header>
         <grid>
           <div>
@@ -1382,6 +1384,7 @@
         <h2 id="log-time-title">Edit session time</h2>
         <p id="log-time-task"></p>
         <p class="log-time-categories" hidden></p>
+        <div class="log-add-picker"></div>
         <div class="log-time-fields">
           <div class="log-time-field">
             <label for="log-time-start">Start</label>
@@ -1478,72 +1481,74 @@
     <script src="libs/external/tel.min.js?releaseDate=20250727"></script>
     <script src="libs/external/tiny-mde.min.js?releaseDate=20260727"></script>
 
-    <script src="libs/commons.js?releaseDate=20261207R3"></script>
+    <script src="libs/commons.js?releaseDate=20261208"></script>
 
-    <script src="libs/data.js?releaseDate=20261207R3"></script>
-    <script src="libs/task.js?releaseDate=20261207R3"></script>
-    <script src="libs/recur.js?releaseDate=20261207R3"></script>
-    <script src="libs/project.js?releaseDate=20261207R3"></script>
+    <script src="libs/data.js?releaseDate=20261208"></script>
+    <script src="libs/task.js?releaseDate=20261208"></script>
+    <script src="libs/recur.js?releaseDate=20261208"></script>
+    <script src="libs/project.js?releaseDate=20261208"></script>
     <!-- tracker.js is blocked by uOrigin :( -->
-    <script src="libs/budget.js?releaseDate=20261207R3"></script>
-    <script src="libs/plan.js?releaseDate=20261207R3"></script>
-    <script src="interface/chooser.js?releaseDate=20261207R3"></script>
-    <script src="libs/backend.js?releaseDate=20261207R3"></script>
-    <script src="libs/competitive.js?releaseDate=20261207R3"></script>
+    <script src="libs/budget.js?releaseDate=20261208"></script>
+    <script src="libs/plan.js?releaseDate=20261208"></script>
+    <script src="interface/chooser.js?releaseDate=20261208"></script>
+    <script src="libs/backend.js?releaseDate=20261208"></script>
+    <script src="libs/competitive.js?releaseDate=20261208"></script>
 
-    <script src="libs/fuzzy.js?releaseDate=20261207R3"></script>
-    <script src="libs/query.js?releaseDate=20261207R3"></script>
+    <script src="libs/fuzzy.js?releaseDate=20261208"></script>
+    <script src="libs/query.js?releaseDate=20261208"></script>
 
-    <script src="libs/ui/dialog.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/filter.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/view.js?releaseDate=20261207R3"></script>
+    <script src="libs/ui/dialog.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/filter.js?releaseDate=20261208"></script>
+    <script src="libs/ui/view.js?releaseDate=20261208"></script>
 
-    <script src="libs/ui/suggest.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/select-picker.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/plan-overrides.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/quickadd.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/sliders.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/project-picker.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/home.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/details.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/dependency-search.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/settings.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/views/metrics.js?releaseDate=20261207R3"></script>
+    <script src="libs/ui/suggest.js?releaseDate=20261208"></script>
+    <script src="libs/ui/select-picker.js?releaseDate=20261208"></script>
+    <script src="libs/ui/plan-overrides.js?releaseDate=20261208"></script>
+    <script src="libs/ui/quickadd.js?releaseDate=20261208"></script>
+    <script src="libs/ui/sliders.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/project-picker.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/home.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/details.js?releaseDate=20261208"></script>
+    <script src="libs/ui/dependency-search.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/settings.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/metrics.js?releaseDate=20261208"></script>
 
-    <script src="workspace/ui/views/project_rules.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/plan.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/views/plan_chart.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/areas.js?releaseDate=20261207R3"></script>
+    <script src="workspace/ui/views/project_rules.js?releaseDate=20261208"></script>
+    <script src="libs/ui/plan-actions.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/plan.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/plan_chart.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/areas.js?releaseDate=20261208"></script>
 
-    <script src="workspace/ui/navigation.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/workspace.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/quickopen.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/layout.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/timer.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/themes/loader.js?releaseDate=20261207R3"></script>
-    <script src="libs/index.js?releaseDate=20261207R3"></script>
+    <script src="workspace/ui/navigation.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/workspace.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/quickopen.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/layout.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/timer.js?releaseDate=20261208"></script>
+    <script src="libs/ui/themes/loader.js?releaseDate=20261208"></script>
+    <script src="libs/index.js?releaseDate=20261208"></script>
 
     <!-- lazy loads stylesheets & images -->
-    <script src="workspace/ui/css.js?releaseDate=20261207R3"></script>
+    <script src="workspace/ui/css.js?releaseDate=20261208"></script>
 
     <!-- lazy load non-essential stuff-->
-    <script src="libs/ui/tooltips.js?releaseDate=20261207R3"></script>
+    <script src="libs/ui/tooltips.js?releaseDate=20261208"></script>
 
-    <script src="workspace/ui/views/gantt.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/log.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/log/entries.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/views/log/breakdown.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/views/log/zoom.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/views/log/drag.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/log/picker.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/views/log/session.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/log/editor.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/forecast.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/views/import.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/budgets.js?releaseDate=20261207R3"></script>
-    <script src="workspace/ui/views/budgets_treemap.js?releaseDate=20261207R3"></script>
-    <script src="libs/ui/cookbook.js?releaseDate=20261207R3"></script>
+    <script src="workspace/ui/views/gantt.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/log.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/log/entries.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/log/breakdown.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/log/zoom.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/log/drag.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/log/picker.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/log/session.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/log/task-history.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/log/editor.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/forecast.js?releaseDate=20261208"></script>
+    <script src="libs/ui/views/import.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/budgets.js?releaseDate=20261208"></script>
+    <script src="workspace/ui/views/budgets_treemap.js?releaseDate=20261208"></script>
+    <script src="libs/ui/cookbook.js?releaseDate=20261208"></script>
 
-    <script src="libs/ui/tel.js?releaseDate=20261207R3"></script>
+    <script src="libs/ui/tel.js?releaseDate=20261208"></script>
   </body>
 </html>

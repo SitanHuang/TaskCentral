@@ -177,34 +177,6 @@
   background: var(--hover-fill);
 }
 
-.plan-add {
-  display: flex;
-  align-items: center;
-  padding: 0 5px;
-  border-bottom: 1px solid var(--hairline);
-  background-color: var(--body-bg);
-}
-
-.plan-add:focus-within {
-  box-shadow: inset 2px 0 0 var(--app-primary-color);
-}
-
-.plan-add i.fa {
-  width: 33px;
-  text-align: center;
-  opacity: 0.6;
-}
-
-.plan-add input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font: inherit;
-}
-
 /* ---------------- carried-over notice (Home) ---------------- */
 
 .now-banner {

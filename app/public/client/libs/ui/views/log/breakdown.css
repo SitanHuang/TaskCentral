@@ -32,9 +32,6 @@
   #log-color-control:not([hidden]) ~ #editor-project:not([hidden]) { order: 1; flex-basis: 100%; }
 }
 
-@container editor (min-width: 860px) {
-  .log > header:has(.log-pane-switch) { display: none; }
-}
 
 .log-breakdown {
   flex: none;

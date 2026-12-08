@@ -505,21 +505,8 @@
   }
 }
 
-/* right-click shows the drag handle, like the trash icon, where the plan pane is */
-:is(.home, .plan) task primary > i.home-drag {
-  position: fixed;
-  opacity: 0;
-  pointer-events: none;
-  transition: none;
-}
-
-@media screen and (min-width: 64em) {
-  :is(.home, .plan) task.context-menu primary > i.home-drag {
-    position: static;
-    opacity: var(--fa-opacity);
-    pointer-events: all;
-    cursor: grab;
-  }
+@media (hover: hover) and (pointer: fine) {
+  .home task:not(:hover, :focus-within, .context-menu) .home-drag { visibility: hidden; }
 }
 
 task .task-project-link {

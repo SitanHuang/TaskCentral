@@ -145,20 +145,6 @@
   color: var(--label-color, var(--text-sec-color));
 }
 
-.board-box-head i.fa-plus {
-  width: 22px;
-  line-height: 22px;
-  text-align: center;
-  border-radius: var(--radius-ctl, 4px);
-  opacity: 0.55;
-  cursor: pointer;
-}
-
-.board-box-head i.fa-plus:hover {
-  opacity: 1;
-  background: var(--hover-fill, var(--task-hover-bg));
-}
-
 /* the layout never changes during a drag, so the box under the cursor stays put */
 .board-is-dragging .board-box {
   outline: 1px dashed color-mix(in srgb, var(--text-color) 30%, transparent);
@@ -198,19 +184,11 @@
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--app-primary-color) 45%, transparent);
 }
 
-.board task primary > i.board-move {
-  --fa-opacity: 0.35;
-  cursor: pointer;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .board task[draggable] {
     cursor: grab;
   }
 
-  .board task:hover primary > i.board-move {
-    --fa-opacity: 0.8;
-  }
 }
 
 /* ---------------- backlog ---------------- */
@@ -226,46 +204,6 @@
   color: var(--text-color);
   font: inherit;
   font-size: 0.8rem;
-}
-
-/* ---------------- move menu ---------------- */
-
-.board-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-}
-
-.board-menu {
-  position: absolute;
-  z-index: 21;
-  width: 160px;
-  padding: 4px;
-  border-radius: var(--radius-overlay, 8px);
-  background: var(--surface-overlay, var(--body-bg));
-  box-shadow: var(--elev-shadow, 0 8px 24px rgb(0 0 0 / 18%));
-}
-
-.board-menu button {
-  display: block;
-  width: 100%;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-ctl, 4px);
-  background: transparent;
-  color: var(--text-color);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.board-menu button:hover {
-  background: var(--hover-fill, var(--task-hover-bg));
-}
-
-.board-menu button.current {
-  color: var(--label-color, var(--text-sec-color));
 }
 
 /* ---------------- chart ---------------- */

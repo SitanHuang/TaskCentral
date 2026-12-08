@@ -96,12 +96,12 @@ async function _ui_log_render_calendar(stamp, chevron) {
       return false;
   }
 
-  container.find('.log-prev')[0].onclick = () => {
-    _ui_log_render_calendar(_ui_log_shift_day(stamp, -days), true);
-  };
-  container.find('.log-next')[0].onclick = () => {
-    _ui_log_render_calendar(_ui_log_shift_day(stamp, days), true);
-  };
+  function shiftPeriod(direction) {
+    _ui_log_render_calendar(_ui_log_shift_day(stamp, direction * days), true);
+    _ui_log_render_daily_change(_ui_log_shift_day(_log_daily_stamp, direction * days));
+  }
+  container.find('.log-prev')[0].onclick = () => shiftPeriod(-1);
+  container.find('.log-next')[0].onclick = () => shiftPeriod(1);
 
   let query = { queries: [] };
 
@@ -217,6 +217,9 @@ function _ui_log_render_daily_render() {
 
 function _ui_log_render_daily_change(stamp) {
   _log_daily_stamp = stamp;
+  const future = stamp > midnight();
+  _log_con.find('.log-add-time').prop('disabled', future);
+  _log_con.find('.log-save-feedback').text(future ? 'Choose today or an earlier day to add time.' : '');
   let date = new Date(stamp);
 
   let periods = _ui_log_gen_daily_periods(
@@ -231,14 +234,15 @@ function _ui_log_render_daily_change(stamp) {
       ' ' + date.toLocaleDateString()
   );
 
-  container.find('.log-prev')[0].onclick = () => {
-    date.setDate(date.getDate() - 1);
-    _ui_log_render_daily_change(date.getTime());
-  };
-  container.find('.log-next')[0].onclick = () => {
-    date.setDate(date.getDate() + 1);
-    _ui_log_render_daily_change(date.getTime());
-  };
+  function stepDay(direction) {
+    const next = _ui_log_shift_day(stamp, direction);
+    const days = _log_con.find('cal .backdrop-container day');
+    if (!days.filter('[data-from="' + next + '"]').length)
+      _ui_log_render_calendar(_ui_log_shift_day(_log_cal_stamp, direction * days.length), true);
+    _ui_log_render_daily_change(next);
+  }
+  container.find('.log-prev')[0].onclick = () => stepDay(-1);
+  container.find('.log-next')[0].onclick = () => stepDay(1);
 
   let content = container.find('.content').html('');
   if (!periods.length && stamp > timestamp())

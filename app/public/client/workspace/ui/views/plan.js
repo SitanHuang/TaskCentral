@@ -90,11 +90,10 @@ $(document).on('dragend', _ui_plan_drag_end).on('dragover', e => {
 //              Shared board
 // =========================================
 
-class PlanBoard extends View {
+class PlanBoard extends PlanBoardControls {
   constructor(root, state = {}) {
     super(root, Object.assign({
       worked: localStorage.plan_show_worked == '1', // show unplanned work in boxes
-      adding: null,       // "column:area" of the box with an open add input
     }, state));
 
     this.bindDrag();
@@ -104,7 +103,7 @@ class PlanBoard extends View {
     const scope = localStorage.plan_scope || 'week';
     const customKey = localStorage.plan_custom_key || null;
     if (scope != this.state.scope || customKey != this.state.customKey)
-      Object.assign(this.state, { scope, customKey, anchor: null, pane: null, adding: null });
+      Object.assign(this.state, { scope, customKey, anchor: null, pane: null });
     this.render();
   }
 
@@ -153,7 +152,7 @@ class PlanBoard extends View {
 
   setScope(scope) {
     localStorage.plan_scope = scope;
-    this.set({ scope, anchor: null, pane: null, adding: null });
+    this.set({ scope, anchor: null, pane: null });
   }
 
   selectCustom(customKey) {
@@ -161,21 +160,23 @@ class PlanBoard extends View {
       localStorage.plan_custom_key = customKey;
     else
       localStorage.removeItem('plan_custom_key');
-    this.set({ customKey, pane: null, adding: null });
+    this.set({ customKey, pane: null });
   }
 
   pickCustom(_, select) {
     this.selectCustom(select.value);
   }
 
-  async newCustom() {
+  async newCustom(taskId) {
     const name = await ui_prompt('Plan name (e.g., China trip):');
     if (!name?.trim()) return;
 
     const range = await _ui_plan_prompt_range();
     if (!range) return;
 
-    this.selectCustom(plan_custom_new(name.trim(), ...range));
+    const key = plan_custom_new(name.trim(), ...range);
+    if (taskId) plan_move_task(taskId, null, plan_custom_period(key));
+    this.selectCustom(key);
   }
 
   async editCustom() {
@@ -219,9 +220,6 @@ class PlanBoard extends View {
       .map(id => back.data.tasks[id]).filter(t => t));
     const reviews = columns.map((p, i) => shown.includes(i) && p.from <= timestamp() ? plan_review(p) : null);
 
-    // the hint about dragging goes on the first column without a plan
-    this.hintCol = columns.findIndex(p => plan_is_empty(plan_get(p.key)));
-
     // one row per area, and one for planned tasks without an area
     const rows = area_list().map(a => a.id);
     if (!rows.length || shown.some(i => plans[i].some(t => !area_of(t)) ||
@@ -249,22 +247,22 @@ class PlanBoard extends View {
       .map(([t]) => t);
   }
 
-  hintText() {
-    return 'Drag a task here or use its planning menu.';
-  }
-
   columnHeadTemplate(period, i, review) {
     const carried = plan_carried(plan_get(period.key)).length;
 
     return html`
       <div class="board-col-head" data-col="${i}">
-        <div>
-          <b>${period.scope == 'custom' ? plan_period_label(period) : _ui_plan_relative_name(period)}</b>
-          <small>${period.scope == 'custom' ?
-            `${new Date(period.from).toLocaleDateString()} – ${new Date(period.to - 1).toLocaleDateString()}` :
-            plan_period_label(period)}</small>
-          ${review ? html`<span class="board-total"
-            title="${_ui_plan_hours(review.planned)} of it on planned tasks">${_ui_plan_hours(review.total)} tracked</span>` : ''}
+        <div class="board-period-heading">
+          <div>
+            <b>${period.scope == 'custom' ? plan_period_label(period) : _ui_plan_relative_name(period)}</b>
+            <small>${period.scope == 'custom' ?
+              `${new Date(period.from).toLocaleDateString()} – ${new Date(period.to - 1).toLocaleDateString()}` :
+              plan_period_label(period)}</small>
+            ${review ? html`<span class="board-total"
+              title="${_ui_plan_hours(review.planned)} of it on planned tasks">${_ui_plan_hours(review.total)} tracked</span>` : ''}
+          </div>
+          <button type="button" class="board-period-add" data-action="startAdd" data-arg="${i}"
+            aria-label="Add task · ${_ui_plan_relative_name(period)}"><i class="codicon codicon-add" aria-hidden="true"></i> Add task</button>
         </div>
         ${review?.total ? html`
           <div class="board-kinds">
@@ -275,8 +273,7 @@ class PlanBoard extends View {
           <div class="board-kind-names">
             ${review.kinds.map(({ kind, ms }) => html`<span>${kind?.name || 'Unlabeled'} ${_ui_plan_hours(ms)}</span>`)}
           </div>` : ''}
-        ${carried ? html`<div class="plan-hint">${carried} carried over from the ${period.scope} before.</div>` :
-          i === this.hintCol ? html`<div class="plan-hint proMode-hide">${this.hintText()}</div>` : ''}
+        ${carried ? html`<div class="plan-hint">${carried} carried over from the ${period.scope} before.</div>` : ''}
       </div>`;
   }
 
@@ -293,7 +290,6 @@ class PlanBoard extends View {
           <span class="dot" style="background: ${area?.color || 'transparent'}"></span>
           <span class="name">${area?.name || 'No area'}</span>
           ${hours ? html`<span class="hours">${_ui_plan_hours(hours)}</span>` : ''}
-          ${area || !area_list().length ? html`<button class="icon-button" data-action="startAdd" data-arg="${cell}" aria-label="Add task to ${area?.name || 'this plan'}" title="Add a task here"><i class="codicon codicon-add"></i></button>` : ''}
           <span class="board-area-share" role="meter" aria-label="${area?.name || 'No area'} share of tracked time"
             aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${allocation}">
             <span style="width: ${share}%; background: ${area?.color || 'var(--text-sec-color)'}"></span>
@@ -304,12 +300,6 @@ class PlanBoard extends View {
         ${unplanned.length ? html`<div class="board-also">Tracked outside this plan${unplanned.length > 3 ? ' · Top 3 of ' + unplanned.length : ''}</div>` : ''}
         ${unplanned.slice(0, 3).map(t => html`<div class="plan-task" data-task="${t.id}" data-play="1" data-ghost="1"
           data-hours="${review.byTask.get(t)}"></div>`)}
-        ${this.state.adding == cell ? html`
-          <div class="plan-add">
-            <i class="fa fa-plus"></i>
-            <input type="text" data-enter="addTask" data-arg="${cell}" data-key="add-${cell}"
-              placeholder="Add to ${area?.name || 'this plan'}…" autocomplete="off">
-          </div>` : ''}
       </div>`;
   }
 
@@ -356,7 +346,7 @@ class PlanBoard extends View {
 
       $row.find('name').attr('title', task.name);
       if (el.dataset.ghost)
-        $row.attr('title', 'Not planned, but worked on in this period. Drag it into a box to plan it.');
+        $row.attr('title', 'Not planned, but worked on in this period. Use the planning menu to add it.');
 
       const col = $(el).closest('[data-col]').data('col');
       $row.attr('draggable', 'true')
@@ -466,14 +456,6 @@ class PlanBoard extends View {
     this.refreshBoard();
   }
 
-  // A board action can replace hundreds of rows below the current scroll position.
-  refreshBoard() {
-    const panes = '.board-panel-body, .home-plan-periods';
-    const offsets = this.$root.find(panes).toArray().map(p => p.scrollTop);
-    this.render();
-    this.$root.find(panes).each((i, p) => p.scrollTop = offsets[i] || 0);
-  }
-
   // -------------------------- actions --------------------------
 
   play(id) {
@@ -484,93 +466,6 @@ class PlanBoard extends View {
   toggleWorked() {
     localStorage.plan_show_worked = this.state.worked ? '0' : '1';
     this.set({ worked: !this.state.worked });
-  }
-
-  openMenu(id, trigger) {
-    const task = back.data.tasks[id];
-    const columns = this.columns();
-    const row = trigger.closest('task');
-    const cell = row.closest('[data-box]')?.dataset.box;
-    const col = cell && cell != 'backlog' && !row.classList.contains('board-ghost') ? +cell.split(':')[0] : null;
-    const isPlanned = i => plan_tasks(plan_get(columns[i].key)).includes(id);
-    const periods = columns.map((p, i) => {
-      const name = _ui_plan_target_name(p);
-      if (col !== null && i != col && isPlanned(i))
-        return html`<span class="board-already"><i class="codicon codicon-check" aria-hidden="true"></i> Already in ${name}</span>`;
-      const label = isPlanned(i) ? 'Remove from ' : col === null ? 'Plan for ' : 'Copy to ';
-      return html`<button type="button" data-period="${i}">${label}${name}</button>`;
-    });
-    const auto = area_of_auto(task);
-    const areas = area_list();
-    const dialog = $(String(html`
-      <dialog class="board-task-dialog" aria-label="Plan task">
-        <header><strong>${task.name}</strong><button type="button" class="icon-button" aria-label="Close planning menu"
-          data-close><i class="codicon codicon-close" aria-hidden="true"></i></button></header>
-        <div class="board-dialog-periods">${periods.length ? periods : html`<span>Create a custom plan to add this task.</span>`}</div>
-        ${areas.length ? html`<label>Task area<select aria-describedby="board-area-explanation">
-          <option value="">Automatic · ${auto?.name || 'No area'}</option>
-          ${areas.map(a => html`<option value="${a.id}" ${a.id == task.area ? raw('selected') : ''}>${a.name}</option>`)}
-        </select></label><small id="board-area-explanation">Changing area updates this task in every plan and time report.</small>` : ''}
-      </dialog>`))[0];
-    document.body.append(dialog);
-    let changed = false;
-    const finish = () => {
-      dialog.remove();
-      if (changed) this.refreshBoard();
-      const rows = this.$root.find('task[data-uuid="' + CSS.escape(id) + '"] .board-move:visible');
-      const same = rows.toArray().find(b => b.closest('[data-box]')?.dataset.box == cell);
-      const samePeriod = rows.toArray().find(b => col !== null && b.closest('[data-col]')?.dataset.col == col);
-      const quiet = row.closest('.board-quiet') && rows.toArray().find(b => b.closest('.board-quiet'));
-      const fallback = this.$root.find('.board-search:visible, .plan-head button:visible, .home-plan-head button:visible')[0];
-      (trigger.isConnected && trigger.getClientRects().length ? trigger : quiet || same || samePeriod || rows[0] || fallback)?.focus({ preventScroll: true });
-    };
-    dialog.addEventListener('close', finish, { once: true });
-    dialog.addEventListener('keydown', e => { if (e.key == 'Escape') e.stopPropagation(); });
-    dialog.onclick = e => {
-      const button = e.target.closest('button');
-      if (button?.dataset.period !== undefined) {
-        const i = +button.dataset.period;
-        if (isPlanned(i)) plan_move_task(id, columns[i], null);
-        else plan_move_task(id, null, columns[i]);
-        changed = true;
-        dialog.close();
-      } else if (button?.hasAttribute('data-close')) dialog.close();
-      else if (e.target == dialog) {
-        const r = dialog.getBoundingClientRect();
-        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
-      }
-    };
-    dialog.querySelector('select')?.addEventListener('change', e => {
-      if (e.target.value) task.area = e.target.value;
-      else delete task.area;
-      back.set_dirty();
-      changed = true;
-    });
-    dialog.showModal();
-    const r = trigger.getBoundingClientRect();
-    dialog.style.left = Math.max(8, Math.min(r.right - dialog.offsetWidth, innerWidth - dialog.offsetWidth - 8)) + 'px';
-    dialog.style.top = Math.max(8, Math.min(r.bottom + 3, innerHeight - dialog.offsetHeight - 8)) + 'px';
-    (dialog.querySelector('[data-period]') || dialog.querySelector('[data-close]')).focus();
-  }
-
-  startAdd(cell) {
-    this.set({ adding: this.state.adding == cell ? null : cell });
-    this.$root.find(`[data-key="add-${cell}"]`).focus();
-  }
-
-  addTask(cell, input) {
-    const [col, areaId] = cell.split(':');
-    const task = ui_quickadd_create_task(input.value, {
-      project: plan_area_default_project(areaId),
-    });
-    if (!task) return;
-
-    if (areaId && area_of(task)?.id != areaId)
-      task.area = areaId;
-
-    plan_move_task(task.id, null, this.columns()[+col]);
-    input.value = '';
-    this.render();
   }
 
   /** snoozed tasks come back when the next day, week or month starts */
@@ -783,11 +678,11 @@ class PlanView extends PlanBoard {
   }
 
   shift(n) {
-    this.set({ anchor: plan_shift(this.columns()[0], +n).from, adding: null });
+    this.set({ anchor: plan_shift(this.columns()[0], +n).from });
   }
 
   today() {
-    this.set({ anchor: timestamp(), adding: null });
+    this.set({ anchor: timestamp() });
   }
 
   toggleChart() {
@@ -841,10 +736,6 @@ function ui_home_plan_render() {
 }
 
 class HomePlanPane extends PlanBoard {
-  hintText() {
-    return 'Drag a task here or use its planning menu.';
-  }
-
   openTask(task) {
     ui_detail_select_task(task);
   }

@@ -726,7 +726,6 @@ function _ui_home_gen_task_row(task) {
   let $row = ui_task_row(task, `
       <i title="Delete task permanently." class="fa fa-trash"></i>
       <i title="Reopen task." class="fa fa-check-square"></i>
-      <i title="Drag into the plan." class="fa fa-grip-vertical home-drag"></i>
       <i title="Start the task." class="fa fa-play"></i>
       <i title="Mark as complete." class="fa fa-check"></i>
       <i title="The task is hidden." class="fa fa-eye-slash" style="opacity: 0.5"></i>
@@ -735,10 +734,16 @@ function _ui_home_gen_task_row(task) {
       <i title="The task is blocked." class="fa fa-lock" style="opacity: 0.5"></i>
   `);
 
-  // right-click shows a handle for dragging the row into the plan pane; the
-  // row itself stays a click target for details, so only the handle drags
-  $row.find('i.home-drag')
-    .on('mousedown', () => $row.attr('draggable', 'true'));
+  const planButton = $('<button type="button" class="home-drag" aria-haspopup="dialog"><i class="fa fa-calendar-plus" aria-hidden="true"></i></button>')
+    .attr({ title: 'Plan task or drag to a period', 'aria-label': 'Plan ' + task.name })
+    .appendTo($row.find('primary'))
+    .on('mousedown', () => $row.attr('draggable', 'true'))
+    .on('click', e => { e.stopPropagation(); _home_plan.openMenu(task.id, e.currentTarget); });
+  $row.on('keydown', e => {
+    if (e.key != 'ContextMenu' && !(e.shiftKey && e.key == 'F10')) return;
+    e.preventDefault();
+    _home_plan.openMenu(task.id, planButton[0]);
+  });
   $row
     .on('dragstart', e => ui_plan_drag_start(e, task.id))
     .on('dragend mouseup', () => $row.removeAttr('draggable'));
