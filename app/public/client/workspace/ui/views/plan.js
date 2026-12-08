@@ -53,11 +53,6 @@ function _ui_plan_relative_name(period) {
   return plan_period_label(period);
 }
 
-function _ui_plan_target_name(period) {
-  const name = _ui_plan_relative_name(period);
-  return PLAN_RELATIVE_NAMES[period.scope]?.includes(name) ? name.toLowerCase() : name;
-}
-
 function _ui_plan_is_current(period) {
   return period.scope != 'custom' && period.key == plan_period(period.scope, timestamp()).key;
 }

@@ -18,6 +18,11 @@ window.addEventListener('popstate', event => {
   });
 }, true);
 
+function _ui_plan_target_name(period) {
+  const name = _ui_plan_relative_name(period);
+  return PLAN_RELATIVE_NAMES[period.scope]?.includes(name) ? name.toLowerCase() : name;
+}
+
 // Shared planning controls for the period boards and Home's task list.
 class PlanBoardControls extends View {
   refreshBoard() {
@@ -173,8 +178,7 @@ class PlanBoardControls extends View {
     const areas = area_list();
     const auto = area_of_auto(task);
     const periods = columns.map((p, i) => {
-      const name = PLAN_RELATIVE_NAMES[p.scope]?.includes(_ui_plan_relative_name(p)) ?
-        _ui_plan_relative_name(p).toLowerCase() : _ui_plan_relative_name(p);
+      const name = _ui_plan_target_name(p);
       if (plan_tasks(plan_get(p.key)).includes(id)) {
         return html`<button type="button" data-remove="${i}">Remove from ${name}</button>`;
       }
@@ -182,8 +186,9 @@ class PlanBoardControls extends View {
       return html`<button type="button" data-move="${i}">Move to ${name}</button>
         <button type="button" data-add="${i}">Copy to ${name}</button>`;
     });
+    const areaId = area_of(task)?.id;
     const groupIds = period ? plan_tasks(plan_get(period.key)).filter(key =>
-      back.data.tasks[key] && area_of(back.data.tasks[key])?.id == area_of(task)?.id) : [];
+      back.data.tasks[key] && area_of(back.data.tasks[key])?.id == areaId) : [];
     const position = groupIds.indexOf(id);
     const dialog = $(String(html`
       <dialog class="board-task-dialog" aria-labelledby="plan-task-title">
@@ -224,15 +229,16 @@ class PlanBoardControls extends View {
       else delete task.area;
       back.set_dirty();
       changed = true;
+      dialog.close();
     });
     this.showPlanDialog(dialog, trigger, 'openMenu', id, () => {
-      if (createPlan) { this.newCustom(id); return; }
       if (changed) this.refreshBoard();
       const buttons = this.$root.find('task[data-uuid="' + CSS.escape(id) + '"] .board-move:visible').toArray();
       const same = buttons.find(b => b.closest('[data-box]')?.dataset.box == cell);
       const fallback = this.$root.find('[data-action=startAdd][data-arg="' + col + '"]:visible')[0] ||
         this.$root.find('.board-search:visible, [data-action=startAdd]:visible')[0];
       (trigger.isConnected && trigger.getClientRects().length ? trigger : same || buttons[0] || fallback)?.focus({ preventScroll: true });
+      if (createPlan) this.newCustom(id);
     });
     dialog.querySelector('.board-dialog-periods button')?.focus({ preventScroll: true });
   }

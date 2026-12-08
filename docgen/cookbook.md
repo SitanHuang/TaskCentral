@@ -122,9 +122,14 @@ a task from the backlog into a box plans it for that period. Dropping it into
 another area's box also moves the task to that area, and dragging it into the
 other period plans it there as well, which suits work that spans both. Dragging
 it back to the backlog removes it from the box it came from. Planned tasks
-leave the backlog, as on a kanban board. On a phone, or without a mouse, the
-arrows icon on a task opens a menu for planning it in another period or
-removing it. The + on a box adds a new task straight into it.
+leave the backlog, as on a kanban board.
+
+Choose *Add task* at the top of a period to search by task or project name.
+Selecting an existing task keeps its project and area. To create a task for
+the period, enter its name and choose *Create and plan*. The planning button
+on each task in *Home* and *Plan* lets you assign it to a period, remove it,
+or change its area. On a planned row, the same menu lets you move or copy the
+task to the other period or change its order within the area.
 
 Due dates are never changed by planning. When a new day, week or month
 begins, the open tasks of the latest plan of that length are carried into the
