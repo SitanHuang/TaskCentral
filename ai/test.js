@@ -42,6 +42,7 @@ saver.listen(0, '127.0.0.1', async () => {
   process.env.TC_APP_DIR = app;
   process.env.TC_SECRET = 'test';
   process.env.TC_SAVE_URL = `http://127.0.0.1:${saver.address().port}/`;
+  process.env.TC_RUN_TIMEOUT_MS = '500';
   const sessions = require('./sessions');
   const run = async (mode, input, expect) => {
     const reply = await sessions.execute('tester', 'America/Los_Angeles', { mode, input, root: true });
@@ -84,6 +85,36 @@ saver.listen(0, '127.0.0.1', async () => {
     await run('read', 'report week by:area', 'Writing');
     await run('read', 'js return tc.find("is:all").length', '1');
     await run('read', 'help write', 'Quick-add syntax');
+
+    // a runaway script or an unreadable data file fails the request only
+    await assert.rejects(sessions.execute('tester', null, { mode: 'read', input: 'js while (true) {}', root: true }), /timed out/);
+    await run('read', 'now', 'No timer is running.');
+    const good = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, '{"tasks":');
+    await assert.rejects(sessions.execute('tester', null, { mode: 'read', input: 'now' }), /could not be read/);
+    fs.writeFileSync(file, good);
+    await run('read', 'find is:all', 'Read draft');
+
+    // tokens name their user, whose .ai file sits beside the data file
+    const store = require('./store');
+    const { secret, token } = store.createToken('tester', { name: 'Test', write: false });
+    assert(fs.existsSync(file + '.ai'), 'the AI file is beside the data file');
+    assert.equal(fs.statSync(file + '.ai').mode & 0o777, 0o600);
+    assert.equal(store.authenticate(secret)?.token.id, token.id);
+    assert.equal(store.authenticate(secret.slice(0, -2) + 'xx'), null);
+    assert.equal(store.authenticate('tc_' + Buffer.from('../../x').toString('base64url') + '.' + 'a'.repeat(32)), null);
+    assert.equal(store.authenticate('tc_' + Buffer.from('nobody123').toString('base64url') + '.' + 'a'.repeat(32)), null);
+
+    // a change on disk is read again, and an unreadable file is moved aside
+    const state = JSON.parse(fs.readFileSync(file + '.ai', 'utf8'));
+    state.tokens = [];
+    fs.writeFileSync(file + '.ai', JSON.stringify(state));
+    fs.utimesSync(file + '.ai', new Date(), new Date(Date.now() + 5000));
+    assert.equal(store.authenticate(secret), null, 'a token removed on disk stops working');
+    fs.writeFileSync(file + '.ai', '{broken');
+    fs.utimesSync(file + '.ai', new Date(), new Date(Date.now() + 10000));
+    assert.deepEqual(store.summary('tester').tokens, []);
+    assert(fs.readdirSync(path.dirname(file)).some(name => name.startsWith('tester.ai.corrupt.')));
 
     console.log('All AI service checks passed.');
   } catch (e) {

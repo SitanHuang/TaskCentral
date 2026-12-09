@@ -2,8 +2,9 @@
  * A session holds one user's data in a vm context, with the browser's
  * libraries and engine/engine.js loaded into it. Sessions are created on a
  * user's first request, reloaded when the data file or a library changes,
- * and unloaded after SESSION_IDLE_MS without requests or when more than
- * SESSION_MAX are loaded.
+ * and unloaded after SESSION_IDLE_MS without requests, or least recently
+ * used first when more than SESSION_MAX or SESSION_DATA_MAX are loaded.
+ * A session with a request in progress is never unloaded.
  *
  * Requests for one user run one at a time. A write is saved through the Rust
  * server with the mtime the session loaded, and when the browser saved in
@@ -16,9 +17,11 @@ const vm = require('vm');
 
 const SESSION_IDLE_MS = 10 * 60 * 1000;
 const SESSION_MAX = 6;
-const RUN_TIMEOUT_MS = 10000;
+// characters of data files kept loaded, which take several times as much memory
+const SESSION_DATA_MAX = 48 * 1024 * 1024;
+const RUN_TIMEOUT_MS = +process.env.TC_RUN_TIMEOUT_MS || 10000;
 
-const APP_DIR = path.resolve(process.env.TC_APP_DIR || 'app');
+const { APP_DIR, dataPath } = require('./paths');
 const CLIENT_DIR = path.join(APP_DIR, 'public/client');
 const SAVE_URL = process.env.TC_SAVE_URL;
 const SECRET = process.env.TC_SECRET;
@@ -82,11 +85,6 @@ function currentScripts() {
 
 const sessions = new Map(); // username -> session
 
-function dataPath(user) {
-  const dir = [...user.slice(0, 3).padEnd(3, '_')].join('/');
-  return path.join(APP_DIR, 'res/storage', dir, user);
-}
-
 function fileMtime(file) {
   return (fs.statSync(file, { bigint: true }).mtimeNs / 1000000n).toString();
 }
@@ -113,10 +111,16 @@ function load(session) {
   }
 
   session.context.__text = text;
-  withTimezone(session.tz, () => vm.runInContext(
-    'back.data = JSON.parse(__text); delete globalThis.__text; data_init_default(); back.dirty = false; __tc_loaded();',
-    session.context));
+  try {
+    withTimezone(session.tz, () => vm.runInContext(
+      'back.data = JSON.parse(__text); delete globalThis.__text; data_init_default(); back.dirty = false; __tc_loaded();',
+      session.context));
+  } catch (e) {
+    session.context = null;
+    throw new Error(`This account's data could not be read (${e.message}). Opening TaskCentral in a browser restores the last good copy.`);
+  }
   session.mtime = mtime;
+  session.size = text.length;
   session.loadedAt = Date.now();
 }
 
@@ -124,9 +128,8 @@ function load(session) {
 function acquire(user, tz) {
   let session = sessions.get(user);
   if (!session) {
-    session = { user, file: dataPath(user), queue: Promise.resolve(), context: null };
+    session = { user, file: dataPath(user), queue: Promise.resolve(), context: null, size: 0, pending: 0 };
     sessions.set(user, session);
-    evict();
   }
   session.tz = tz;
   session.lastUsed = Date.now();
@@ -141,11 +144,13 @@ function fresh(session) {
 
 function evict() {
   const now = Date.now();
-  for (const [user, s] of sessions)
-    if (now - s.lastUsed > SESSION_IDLE_MS) sessions.delete(user);
-
-  const byAge = [...sessions.values()].sort((a, b) => a.lastUsed - b.lastUsed);
-  while (byAge.length > SESSION_MAX) sessions.delete(byAge.shift().user);
+  const idle = [...sessions.values()].filter(s => !s.pending).sort((a, b) => a.lastUsed - b.lastUsed);
+  let size = [...sessions.values()].reduce((sum, s) => sum + s.size, 0);
+  for (const s of idle) {
+    if (now - s.lastUsed <= SESSION_IDLE_MS && sessions.size <= SESSION_MAX && size <= SESSION_DATA_MAX) break;
+    sessions.delete(s.user);
+    size -= s.size;
+  }
 }
 
 setInterval(evict, 60 * 1000).unref();
@@ -178,6 +183,7 @@ async function save(session) {
  */
 function execute(user, tz, request) {
   const session = acquire(user, tz);
+  session.pending++;
   const run = session.queue.then(async () => {
     for (let attempt = 0; ; attempt++) {
       fresh(session);
@@ -212,7 +218,10 @@ function execute(user, tz, request) {
       }
     }
   });
-  session.queue = run.catch(() => {});
+  session.queue = run.catch(() => {}).finally(() => {
+    session.pending--;
+    evict();
+  });
   return run;
 }
 

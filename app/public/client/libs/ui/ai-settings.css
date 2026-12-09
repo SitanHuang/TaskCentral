@@ -59,6 +59,13 @@
   font-size: 0.85em;
 }
 
+#ai-settings .ai-copy-value code.ai-multiline {
+  white-space: pre-wrap;
+  max-height: 12em;
+  overflow-y: auto;
+  align-self: stretch;
+}
+
 #ai-settings .ai-token {
   display: flex;
   flex-wrap: wrap;

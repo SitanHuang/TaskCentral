@@ -1,11 +1,11 @@
-const RELEASE_DATE = '20261208R3';
+const RELEASE_DATE = '20261208R4';
 // dev and prod are served side by side, so they track releases separately
 const RELEASE_KEY = location.pathname.startsWith('/client-dev') ? 'last_release_dev' : 'last_release';
 
 // Group user-visible changes by their release day, newest first.
 const RELEASE_NOTES = {
   '2026-12-08': [
-    'Connect Claude, ChatGPT, Claude Code or Codex under Settings → AI integration. Each assistant gets its own token and can read and change your tasks, plans and recorded time, and its latest changes can be undone on the same page.',
+    'Connect Claude, ChatGPT, Claude Code or Codex under Settings → AI integration, with a connector URL, a setup prompt for command-line agents, or a skill file. Each assistant gets its own token and can read and change your tasks, plans and recorded time, and its latest changes can be undone on the same page.',
     'Changes saved by an assistant or on another device now appear without reloading the page, and edits you make at the same time are kept.',
     'Use Add task in a plan to find an existing task by name or project. On a phone, open a task’s Plan menu to move, copy, reorder, or remove it from a period.',
     'Use Add time in Log or in a task’s history to record a session. You can edit or delete individual sessions in either place. Task history is grouped by day, and earlier entries load as you scroll. Under Edit raw log, you can use date() and JavaScript expressions to adjust entries.',

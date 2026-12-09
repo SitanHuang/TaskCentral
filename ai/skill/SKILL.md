@@ -5,7 +5,7 @@ description: Reads and changes the user's TaskCentral data, such as the running 
 
 # TaskCentral
 
-TaskCentral is the user's task list and time tracker. The `taskcentral` script in this skill's folder sends commands to it and prints a compact reply. It reads the token from `~/.config/taskcentral/token`.
+TaskCentral is the user's task list and time tracker. The `taskcentral` script in this skill's folder sends commands to it and prints a compact reply. When `taskcentral` is not on the PATH, run it as `sh <this skill's folder>/taskcentral`. The token is read from a `token` file beside the script or from `~/.config/taskcentral/token`.
 
 ```sh
 taskcentral 'now'

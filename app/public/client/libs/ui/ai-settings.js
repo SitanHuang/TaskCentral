@@ -26,14 +26,14 @@ function _ai_time(stamp, never = 'never') {
     { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : never;
 }
 
-function _ai_copy_row(label, value, hint) {
+function _ai_copy_row(label, value, hint, multiline = false) {
   const row = $(`<div class="ai-copy-row">
       <div class="ai-copy-label"></div>
       <div class="ai-copy-value"><code></code><button type="button" class="pure-button">Copy</button></div>
       <div class="ai-hint"></div>
     </div>`);
   row.find('.ai-copy-label').text(label);
-  row.find('code').text(value);
+  row.find('code').text(value).toggleClass('ai-multiline', multiline);
   row.find('.ai-hint').text(hint);
   row.find('button').on('click', async e => {
     await navigator.clipboard.writeText(value);
@@ -41,6 +41,57 @@ function _ai_copy_row(label, value, hint) {
     setTimeout(() => { e.currentTarget.textContent = 'Copy'; }, 1500);
   });
   return row;
+}
+
+/** a download row, for the skill file */
+function _ai_download_row(label, button, onclick, hint) {
+  const row = $(`<div class="ai-copy-row">
+      <div class="ai-copy-label"></div>
+      <div class="ai-copy-value"><button type="button" class="pure-button"></button></div>
+      <div class="ai-hint"></div>
+    </div>`);
+  row.find('.ai-copy-label').text(label);
+  row.find('button').text(button).on('click', onclick);
+  row.find('.ai-hint').text(hint);
+  return row;
+}
+
+/**
+ * The skill as taskcentral-skill.zip, with the token and server address in
+ * files beside the script, for apps where no connector can be added.
+ */
+async function _ai_skill_zip(secret, publicUrl) {
+  const [skill, script] = await Promise.all(['SKILL.md', 'taskcentral'].map(async name => {
+    const response = await fetch('/api/skill/' + name);
+    if (!response.ok) throw new Error(`Could not download ${name} (${response.status}).`);
+    return fflate.strToU8(await response.text());
+  }));
+  const zip = fflate.zipSync({
+    taskcentral: {
+      'SKILL.md': skill,
+      taskcentral: [script, { os: 3, attrs: 0o755 << 16 }],
+      token: fflate.strToU8(secret + '\n'),
+      url: fflate.strToU8(publicUrl + '\n'),
+    },
+  });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+  link.download = 'taskcentral-skill.zip';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+/** setup instructions for an agent with shell access, such as Claude Code or Codex */
+function _ai_agent_prompt(secret, publicUrl) {
+  return `Set up TaskCentral, my task list and time tracker at ${publicUrl}, on this computer. My token is ${secret}.
+
+1. Install the taskcentral command and the TaskCentral skill by running
+   curl -fsSL ${publicUrl}/api/skill/install.sh | TC_TOKEN=${secret} sh
+   The script saves the token in ~/.config/taskcentral/token, installs the skill for Claude Code and Codex where they are present, and links ~/.local/bin/taskcentral.
+2. If you use MCP servers, also add a streamable HTTP server named taskcentral with the URL ${publicUrl}/mcp/${secret}, as with claude mcp add --transport http taskcentral <url> in Claude Code or codex mcp add taskcentral --url <url> in Codex.
+3. Run taskcentral now and show me its output.
+
+Don't install anything else, and keep the token out of files other than those above.`;
 }
 
 async function ui_ai_settings_render() {
@@ -84,8 +135,13 @@ async function ui_ai_settings_render() {
     created.append($('<p>').text(`Copy what you need for ${name} now, since the token is shown only once.`));
     created.append(_ai_copy_row('Claude or ChatGPT', `${state.publicUrl}/mcp/${secret}`,
       'In Claude, add a custom connector under Settings, Connectors, with this URL. In ChatGPT, turn on developer mode in the connector settings and create a connector with this URL and no authentication.'));
-    created.append(_ai_copy_row('Claude Code and Codex', `curl -fsSL ${state.publicUrl}/api/skill/install.sh | TC_TOKEN=${secret} sh`,
-      'Run this in a terminal to install the TaskCentral skill for both, along with a taskcentral command.'));
+    created.append(_ai_copy_row('Command-line agents', _ai_agent_prompt(secret, state.publicUrl),
+      'Paste this into Claude Code, Codex or another agent with shell access, which then installs the taskcentral command and the skill, and adds the MCP server if it uses one.', true));
+    created.append(_ai_copy_row('Terminal', `curl -fsSL ${state.publicUrl}/api/skill/install.sh | TC_TOKEN=${secret} sh`,
+      'Or run this yourself to install the skill for Claude Code and Codex, along with the taskcentral command.'));
+    created.append(_ai_download_row('Skill file', 'Download skill',
+      () => _ai_skill_zip(secret, state.publicUrl).catch(error => ui_alert(error.message)),
+      `Where a connector can't be added, upload this file as a skill in the Claude app's capabilities settings, and allow code to reach ${new URL(state.publicUrl).host}. It can also be unzipped into ~/.claude/skills or ~/.codex/skills. The file includes the token, and so keep it private.`));
     created.append(_ai_copy_row('Token', secret,
       `Other clients send it in an Authorization: Bearer header to ${state.publicUrl}/mcp, or to /api/read and /api/write with commands as the request body.`));
   }

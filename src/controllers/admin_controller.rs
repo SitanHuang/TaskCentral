@@ -279,6 +279,9 @@ impl AdminController {
             if staged {
                 let _ = tokio::fs::remove_file(&staged_path).await;
             }
+            // AI tokens and recent calls, so that a later account with the
+            // same name doesn't inherit them
+            let _ = tokio::fs::remove_file(format!("{data_path}.ai")).await;
             deleted.push(target);
         }
 

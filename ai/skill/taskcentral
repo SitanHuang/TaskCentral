@@ -1,16 +1,18 @@
 #!/bin/sh
 # Sends TaskCentral commands and prints the reply. The token is read from
-# TC_TOKEN or ~/.config/taskcentral/token, and the server from TC_URL or
-# ~/.config/taskcentral/url.
+# TC_TOKEN, a token file beside this script (as in the downloaded skill), or
+# ~/.config/taskcentral/token, and the server's address likewise from TC_URL
+# or a url file.
 #
 #   taskcentral 'now'                    read or write, chosen by the command
 #   taskcentral read 'find #gs'
 #   taskcentral write < commands.txt     one command per line, saved together
 #   taskcentral help
 
+here=$(dirname "$0")
 config="${XDG_CONFIG_HOME:-$HOME/.config}/taskcentral"
-url=${TC_URL:-$(cat "$config/url" 2>/dev/null || echo '{{PUBLIC_URL}}')}
-token=${TC_TOKEN:-$(cat "$config/token" 2>/dev/null)}
+url=${TC_URL:-$(cat "$here/url" 2>/dev/null || cat "$config/url" 2>/dev/null || echo '{{PUBLIC_URL}}')}
+token=${TC_TOKEN:-$(cat "$here/token" 2>/dev/null || cat "$config/token" 2>/dev/null)}
 
 if [ -z "$token" ]; then
   echo "No token was found. Create one in TaskCentral under Settings, AI integration, and save it in $config/token." >&2
