@@ -9,23 +9,24 @@ const _task_history_clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric'
 const _task_log_reader = new URL('raw-reader.html', document.currentScript.src);
 _task_log_reader.search = new URL(document.currentScript.src).search;
 
-function ui_raw_log_source(entries) {
+function ui_raw_log_source(entries, dates) {
+  // Distinct instants can share a local label, including when clocks turn back.
+  for (const { time } of entries) {
+    const label = new Date(time).toLocaleString();
+    if (!dates.has(label)) dates.set(label, time);
+    else if (dates.get(label) !== time) dates.set(label, null);
+  }
   return entries.map(entry => JSON.stringify(entry, null, 2)
     .replace(/^  "time": (-?\d+)(?=,?$)/m, (field, number) => {
-      const date = new Date(Number(number));
-      if (isNaN(date.getTime())) return field;
-      const offset = -date.getTimezoneOffset();
-      const two = n => String(n).padStart(2, '0');
-      const zone = (offset < 0 ? '-' : '+') + two(Math.floor(Math.abs(offset) / 60)) +
-        ':' + two(Math.abs(offset) % 60);
-      const local = new Date(date.getTime() + offset * 60000).toISOString().slice(0, -1);
-      return '  "time": date(\'' + local + zone + '\')';
+      const label = new Date(Number(number)).toLocaleString();
+      const arg = dates.get(label) == null ? number : "'" + label.replaceAll("'", "\\'") + "'";
+      return '  "time": date(' + arg + ')';
     })
     // A computed key keeps "__proto__" an ordinary property in an object literal.
     .replace(/^(\s*)"__proto__":/gm, '$1["__proto__"]:')).join(',\n');
 }
 
-function ui_read_raw_log(source) {
+function ui_read_raw_log(source, dates) {
   return new Promise((resolve, reject) => {
     const frame = document.createElement('iframe');
     frame.hidden = true;
@@ -50,7 +51,7 @@ function ui_read_raw_log(source) {
         reject(error);
       }
     };
-    frame.onload = () => frame.contentWindow.postMessage(source, '*', [port2]);
+    frame.onload = () => frame.contentWindow.postMessage({ source, dates }, '*', [port2]);
     frame.src = _task_log_reader;
     document.body.append(frame);
   });
@@ -134,7 +135,9 @@ function ui_task_history_render(task, form) {
   };
 
   function loadRaw() {
-    const source = ui_raw_log_source(task.log);
+    raw.dateLabels = new Map();
+    raw.savedLog = JSON.stringify(task.log);
+    const source = ui_raw_log_source(task.log, raw.dateLabels);
     if (text.value != source) text.value = source;
     if (text.defaultValue != source) text.defaultValue = source;
     error.textContent = '';
@@ -159,7 +162,7 @@ function ui_task_history_render(task, form) {
   apply.onclick = async () => {
     const draft = text.value;
     const baseline = text.defaultValue;
-    if (baseline != ui_raw_log_source(task.log)) {
+    if (raw.savedLog != JSON.stringify(task.log)) {
       error.textContent = 'The log changed. Cancel to load the latest entries.';
       return;
     }
@@ -170,7 +173,7 @@ function ui_task_history_render(task, form) {
     let entries;
     apply.disabled = true;
     try {
-      entries = await ui_read_raw_log(draft);
+      entries = await ui_read_raw_log(draft, raw.dateLabels);
     } catch (e) {
       if (raw.open && section.dataset.task == task.id && text.value == draft)
         error.textContent = e.message;
@@ -179,7 +182,7 @@ function ui_task_history_render(task, form) {
       apply.disabled = false;
     }
     if (!raw.open || section.dataset.task != task.id || text.value != draft) return;
-    if (back.data.tasks[task.id] != task || baseline != ui_raw_log_source(task.log)) {
+    if (back.data.tasks[task.id] != task || raw.savedLog != JSON.stringify(task.log)) {
       error.textContent = 'The log changed. Cancel to load the latest entries.';
       return;
     }

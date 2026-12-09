@@ -5,8 +5,9 @@
 <script type="text/plain" id="worker-source">
 self.onmessage = event => {
   try {
-    const date = value => new Date(value).getTime();
-    const read = new Function('date', '"use strict"; return [\n' + event.data + '\n]');
+    const { source, dates } = event.data;
+    const date = value => dates.get(value) ?? new Date(value).getTime();
+    const read = new Function('date', '"use strict"; return [\n' + source + '\n]');
     const json = JSON.stringify(read(date));
     self.postMessage({ json });
   } catch (error) {
