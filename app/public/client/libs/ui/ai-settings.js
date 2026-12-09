@@ -4,7 +4,11 @@
  * interfaces, each of which provides a #ai-settings container.
  */
 
-let _ai_settings_created = null; // { secret, name } of the token created last, shown once
+// the token created last, shown once in the row of its setup route
+let _ai_settings_created = null; // { route, secret, name, copied }
+let _ai_settings_all_calls = false;
+
+const AI_CALLS_SHOWN = 10;
 
 function _ai_url(route) {
   return 'ai/' + route + (back.su ? '?su=' + back.su : '');
@@ -40,19 +44,6 @@ function _ai_copy_row(label, value, hint, multiline = false) {
     e.currentTarget.textContent = 'Copied';
     setTimeout(() => { e.currentTarget.textContent = 'Copy'; }, 1500);
   });
-  return row;
-}
-
-/** a download row, for the skill file */
-function _ai_download_row(label, button, onclick, hint) {
-  const row = $(`<div class="ai-copy-row">
-      <div class="ai-copy-label"></div>
-      <div class="ai-copy-value"><button type="button" class="pure-button"></button></div>
-      <div class="ai-hint"></div>
-    </div>`);
-  row.find('.ai-copy-label').text(label);
-  row.find('button').text(button).on('click', onclick);
-  row.find('.ai-hint').text(hint);
   return row;
 }
 
@@ -94,6 +85,59 @@ function _ai_agent_prompt(secret, publicUrl) {
 Don't install anything else, and keep the token out of files other than those above.`;
 }
 
+/**
+ * Ways to connect an assistant. Each creates a token named after the route,
+ * unless a name is given, and then copies or downloads what the route needs.
+ */
+function _ai_routes(publicUrl) {
+  const host = new URL(publicUrl).host;
+  return [
+    {
+      id: 'agent', label: 'Command-line agents', name: 'Command-line agent', button: 'Copy setup prompt', multiline: true,
+      hint: 'Paste the prompt into Claude Code, Codex or another agent with shell access. The agent installs the taskcentral command and the skill, and adds the MCP server if it uses one.',
+      value: secret => _ai_agent_prompt(secret, publicUrl),
+    },
+    {
+      id: 'connector', label: 'Claude and ChatGPT apps', name: 'Claude or ChatGPT', button: 'Copy connector URL',
+      hint: 'In Claude, add a custom connector under Settings, Connectors, with the URL. In ChatGPT, turn on developer mode in the connector settings and create a connector with the URL and no authentication.',
+      value: secret => `${publicUrl}/mcp/${secret}`,
+    },
+    {
+      id: 'skill', label: 'Apps without connectors', name: 'Skill file', button: 'Download skill',
+      hint: `Upload the file as a skill in the Claude app's capabilities settings, and allow code to reach ${host}. It can also be unzipped into ~/.claude/skills or ~/.codex/skills. The file includes the token, and so keep it private.`,
+      download: true,
+    },
+    {
+      id: 'terminal', label: 'Terminal', name: 'Terminal', button: 'Copy install command',
+      hint: 'Run the command yourself to install the skill for Claude Code and Codex, along with the taskcentral command.',
+      value: secret => `curl -fsSL ${publicUrl}/api/skill/install.sh | TC_TOKEN=${secret} sh`,
+    },
+    {
+      id: 'token', label: 'Other clients', name: 'Agent', button: 'Copy token',
+      hint: `Send the token in an Authorization: Bearer header to ${publicUrl}/mcp, or to /api/read and /api/write with commands as the request body.`,
+      value: secret => secret,
+    },
+  ];
+}
+
+async function _ai_setup(route, publicUrl, form) {
+  const name = form.elements.name.value.trim() || route.name;
+  const reply = await _ai_fetch('tokens', 'POST', { name, write: form.elements.write.checked });
+  const created = { route: route.id, secret: reply.secret, name, copied: false };
+  try {
+    if (route.download) await _ai_skill_zip(reply.secret, publicUrl);
+    else await navigator.clipboard.writeText(route.value(reply.secret));
+    created.copied = true;
+  } catch (error) {
+    // the value is still shown in the row for copying by hand
+    console.warn('Could not copy or download', error);
+  }
+  _ai_settings_created = created;
+  form.elements.name.value = '';
+  await ui_ai_settings_render();
+  document.getElementById('ai-route-' + route.id)?.scrollIntoView({ block: 'nearest' });
+}
+
 async function ui_ai_settings_render() {
   const root = $('#ai-settings');
   if (!root.length) return;
@@ -114,46 +158,22 @@ async function ui_ai_settings_render() {
   names.browser = 'Settings';
 
   root.empty().append(`
-    <p class="ai-intro">Assistants such as Claude, ChatGPT, Claude Code and Codex can read and change your tasks, plans and recorded time with a token from this page. Their changes are checked and saved like your own, and the latest ones can be undone below.</p>
-    <h3>New token</h3>
-    <form class="pure-form ai-create">
-      <input type="text" name="name" maxlength="60" placeholder="Name, such as Claude" aria-label="Token name">
-      <label><input type="checkbox" name="write" checked> Allow changes</label>
-      <button type="submit" class="pure-button pure-button-primary">Create token</button>
-    </form>
-    <div class="ai-created" hidden></div>
+    <p class="ai-intro">Assistants such as Claude, ChatGPT, Claude Code and Codex can read and change your tasks, plans and recorded time with a token from this page. Their changes are checked and saved like your own, and the latest ones can be undone below. To connect one, choose a way under Setup.</p>
     <h3>Tokens</h3>
     <div class="ai-tokens"></div>
     <h3>Recent calls</h3>
     <div class="ai-undo"></div>
     <ol class="ai-calls"></ol>
+    <h3>Setup</h3>
+    <p class="ai-hint">Each button creates a token for that use, which then appears under Tokens, where it can be limited to reading or revoked.</p>
+    <form class="pure-form ai-create">
+      <input type="text" name="name" maxlength="60" placeholder="Token name (optional)" aria-label="Token name">
+      <label><input type="checkbox" name="write" checked> Allow changes</label>
+    </form>
+    <div class="ai-routes"></div>
   `);
-
-  if (_ai_settings_created) {
-    const { secret, name } = _ai_settings_created;
-    const created = root.find('.ai-created').prop('hidden', false);
-    created.append($('<p>').text(`Copy what you need for ${name} now, since the token is shown only once.`));
-    created.append(_ai_copy_row('Claude or ChatGPT', `${state.publicUrl}/mcp/${secret}`,
-      'In Claude, add a custom connector under Settings, Connectors, with this URL. In ChatGPT, turn on developer mode in the connector settings and create a connector with this URL and no authentication.'));
-    created.append(_ai_copy_row('Command-line agents', _ai_agent_prompt(secret, state.publicUrl),
-      'Paste this into Claude Code, Codex or another agent with shell access, which then installs the taskcentral command and the skill, and adds the MCP server if it uses one.', true));
-    created.append(_ai_copy_row('Terminal', `curl -fsSL ${state.publicUrl}/api/skill/install.sh | TC_TOKEN=${secret} sh`,
-      'Or run this yourself to install the skill for Claude Code and Codex, along with the taskcentral command.'));
-    created.append(_ai_download_row('Skill file', 'Download skill',
-      () => _ai_skill_zip(secret, state.publicUrl).catch(error => ui_alert(error.message)),
-      `Where a connector can't be added, upload this file as a skill in the Claude app's capabilities settings, and allow code to reach ${new URL(state.publicUrl).host}. It can also be unzipped into ~/.claude/skills or ~/.codex/skills. The file includes the token, and so keep it private.`));
-    created.append(_ai_copy_row('Token', secret,
-      `Other clients send it in an Authorization: Bearer header to ${state.publicUrl}/mcp, or to /api/read and /api/write with commands as the request body.`));
-  }
-
-  root.find('.ai-create').on('submit', async e => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const name = form.elements.name.value.trim() || 'Agent';
-    const reply = await _ai_fetch('tokens', 'POST', { name, write: form.elements.write.checked });
-    _ai_settings_created = { secret: reply.secret, name };
-    ui_ai_settings_render();
-  });
+  const form = root.find('.ai-create')[0];
+  form.onsubmit = e => e.preventDefault();
 
   const tokens = root.find('.ai-tokens');
   if (!state.tokens.length) tokens.append('<p class="ai-hint">No tokens yet.</p>');
@@ -192,7 +212,8 @@ async function ui_ai_settings_render() {
 
   const calls = root.find('.ai-calls');
   if (!state.calls.length) calls.replaceWith('<p class="ai-hint">No calls yet.</p>');
-  for (const call of state.calls) {
+  const shown = _ai_settings_all_calls ? state.calls : state.calls.slice(0, AI_CALLS_SHOWN);
+  for (const call of shown) {
     const item = $(`<li>
         <div class="ai-call-head"><time></time><span class="ai-call-token"></span><span class="ai-call-tool"></span><span class="ai-call-result"></span></div>
         <code></code>
@@ -208,9 +229,43 @@ async function ui_ai_settings_render() {
     calls.append(item);
   }
   if (state.calls.length) {
-    root.append($('<button type="button" class="pure-button ai-clear">Clear recent calls</button>').on('click', async () => {
+    const actions = $('<div class="ai-call-actions"></div>').insertAfter(calls);
+    if (state.calls.length > shown.length)
+      actions.append($(`<button type="button" class="pure-button">Show all ${state.calls.length}</button>`).on('click', () => {
+        _ai_settings_all_calls = true;
+        ui_ai_settings_render();
+      }));
+    actions.append($('<button type="button" class="pure-button">Clear recent calls</button>').on('click', async () => {
       await _ai_fetch('calls', 'DELETE');
       ui_ai_settings_render();
     }));
+  }
+
+  const routes = root.find('.ai-routes');
+  for (const route of _ai_routes(state.publicUrl)) {
+    const row = $(`<div class="ai-route">
+        <div class="ai-route-head"><span class="ai-copy-label"></span><button type="button" class="pure-button"></button></div>
+        <div class="ai-hint"></div>
+        <div class="ai-route-result"></div>
+      </div>`).attr('id', 'ai-route-' + route.id);
+    row.find('.ai-copy-label').text(route.label);
+    row.find('.ai-hint').text(route.hint);
+    row.find('button').text(route.button).on('click', () =>
+      _ai_setup(route, state.publicUrl, form).catch(error => ui_alert(error.message)));
+
+    const created = _ai_settings_created;
+    if (created?.route == route.id) {
+      const result = row.find('.ai-route-result');
+      const done = route.download ? 'Downloaded' : 'Copied';
+      result.append($('<p>').text(created.copied ?
+        `${done} with the new token ${created.name}, which is shown only once.` :
+        `The token ${created.name} was created, and it is shown only once.`));
+      if (route.download)
+        result.append($('<button type="button" class="pure-button">Download again</button>').on('click', () =>
+          _ai_skill_zip(created.secret, state.publicUrl).catch(error => ui_alert(error.message))));
+      else
+        result.append(_ai_copy_row('', route.value(created.secret), '', route.multiline));
+    }
+    routes.append(row);
   }
 }

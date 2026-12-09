@@ -22,16 +22,35 @@
   flex: 1 1 200px;
 }
 
-#ai-settings .ai-created {
-  margin: 12px 0;
-  padding: 8px 12px;
+#ai-settings .ai-route {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--task-border);
+}
+
+#ai-settings .ai-route-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+#ai-settings .ai-route-result:not(:empty) {
+  margin-top: 8px;
+  padding: 6px 10px;
   border: 1px solid var(--input-box-border);
   border-radius: 6px;
   background: var(--panel-sec-bg);
 }
 
-#ai-settings .ai-created > p {
-  margin: 4px 0 8px;
+#ai-settings .ai-route-result > p {
+  margin: 2px 0 6px;
+}
+
+#ai-settings .ai-call-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 #ai-settings .ai-copy-row {
@@ -136,6 +155,3 @@
   white-space: pre-wrap;
 }
 
-#ai-settings .ai-clear {
-  margin-top: 8px;
-}
