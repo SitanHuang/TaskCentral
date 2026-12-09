@@ -26,7 +26,7 @@ Put commands in single quotes, since the shell would drop a `#project` as a comm
 - `get <path>` shows any stored value, such as `projects/gs.reading`, `areas`, `plans` or `settings`, and `get` alone lists the top-level keys.
 - `report [today|week|month|7d|<date>..<date>] [by:project|area|kind|task|day] [#project]` totals recorded time.
 - `projects [pattern]` lists projects, most recently used first.
-- `help`, `help find`, `help write`, `help report`, `help data` and `help js` give the full syntax.
+- `help`, `help find`, `help write`, `help report` and `help data` give the full syntax.
 
 A task line reads as id, status (`-` open, `>` running, `x` done, `@` recurring template), name, `#project`, `!due`, `^start`, recorded time and flags. Refer to a task by the short id shown.
 

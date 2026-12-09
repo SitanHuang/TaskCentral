@@ -87,7 +87,7 @@ async function call({ user, token }, tool, input, client) {
   if (tool == 'write' && !token.write) {
     reply = { ok: false, text: 'This token can only read. Allow changes for it in Settings, AI integration.' };
   } else {
-    const request = { mode: tool, input, root: token.root };
+    const request = { mode: tool, input };
     if (tool == 'write' && /^\s*undo\b/im.test(input)) request.undo = store.lastUndo(user)?.record || null;
     try {
       reply = await sessions.execute(user, state.tz, request);
@@ -194,7 +194,6 @@ Create a token in Settings, AI integration. POST help to /api/read for the comma
 
 async function handleManage(req, res, route) {
   const user = req.headers['x-tc-user'];
-  const root = req.headers['x-tc-root'] == 'true';
   if (!user) return send(res, 400, 'Missing user');
 
   const [, resource, id] = /^([^/]*)\/?(.*)$/.exec(route);
@@ -205,10 +204,10 @@ async function handleManage(req, res, route) {
   }
 
   if (resource == 'state' && req.method == 'GET')
-    return sendJson(res, 200, { ...store.summary(user), publicUrl: PUBLIC_URL, root });
+    return sendJson(res, 200, { ...store.summary(user), publicUrl: PUBLIC_URL });
 
   if (resource == 'tokens' && req.method == 'POST') {
-    const { secret, token } = store.createToken(user, { name: body.name, write: body.write, root });
+    const { secret, token } = store.createToken(user, { name: body.name, write: body.write });
     const { hash, ...shown } = token;
     return sendJson(res, 200, { secret, token: shown });
   }
@@ -228,7 +227,7 @@ async function handleManage(req, res, route) {
     return sendJson(res, 200, { ok: true });
   }
   if (resource == 'undo' && req.method == 'POST') {
-    const reply = await call({ user, token: { id: 'browser', write: true, root } }, 'write', 'undo', 'Settings');
+    const reply = await call({ user, token: { id: 'browser', write: true } }, 'write', 'undo', 'Settings');
     return sendJson(res, reply.ok ? 200 : 409, reply);
   }
   send(res, 404, 'Not found');

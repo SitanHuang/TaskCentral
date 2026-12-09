@@ -11,6 +11,10 @@
 
 const TC_LIMIT = 25;
 const TC_OUTPUT_MAX = 40000;
+// scripts would run outside any sandbox that a vm context provides
+const TC_NO_SCRIPTS = 'Scripts are turned off. Use find, get, set, patch and merge, which reach the same data.';
+// keys that would reach an object's prototype rather than a stored value
+const TC_RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const TC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // JSON of each task and top-level key as last loaded or saved, built on the
@@ -31,7 +35,7 @@ function __tc_loaded() {
 
 function __tc_run(json) {
   const req = JSON.parse(json);
-  _tc = { added: [], sids: tc_build_sids(), root: !!req.root, undo: req.undo || null, undone: false };
+  _tc = { added: [], sids: tc_build_sids(), undo: req.undo || null, undone: false };
   const reply = { ok: true, text: '', changed: false };
 
   try {
@@ -428,6 +432,7 @@ function tc_path(path, create) {
   const segments = String(path).replace(/^\//, '').split('/')
     .map(s => s.replace(/~1/g, '/').replace(/~0/g, '~'));
   if (!segments[0]) return { parent: null, key: null, value: back.data };
+  for (const s of segments) if (TC_RESERVED_KEYS.has(s)) tc_fail(`${s} cannot be used in a path.`);
 
   if (segments[0] == 'tasks' && segments.length > 1) segments[1] = tc_task(segments[1]).id;
 
@@ -486,10 +491,7 @@ function tc_read(input) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     const verb = line.split(/\s/)[0].toLowerCase();
-    if (verb == 'js') {
-      out.push(tc_js([line.slice(2), ...lines.slice(i + 1)].join('\n'), 'read'));
-      break;
-    }
+    if (verb == 'js') tc_fail(TC_NO_SCRIPTS);
     const fn = TC_READ[verb];
     if (!fn) tc_fail(`${verb} is not a read command. Run help for the list${TC_WRITE[verb] ? ', and use write for changes' : ''}.`);
     out.push(fn(tc_rest(line, 1)));
@@ -913,6 +915,7 @@ const TC_WRITE = {
     const value = tc_value(tc_rest(line, 2));
     const target = tc_path(path, true);
     if (!value || typeof value != 'object' || Array.isArray(value)) tc_fail('merge takes a JSON object.');
+    for (const key of Object.keys(value)) if (TC_RESERVED_KEYS.has(key)) tc_fail(`${key} cannot be merged.`);
     if (target.value == null) target.parent[target.key] = {};
     else if (typeof target.value != 'object') tc_fail(`${path} is not an object.`);
     Object.assign(target.parent[target.key], value);
@@ -941,10 +944,7 @@ function tc_write(input) {
     if (!line) continue;
     const verb = line.split(/\s/)[0].toLowerCase();
     try {
-      if (verb == 'js') {
-        out.push(tc_js([line.slice(2), ...lines.slice(i + 1)].join('\n'), 'write'));
-        break;
-      }
+      if (verb == 'js') tc_fail(TC_NO_SCRIPTS);
       const fn = TC_WRITE[verb];
       if (!fn) tc_fail(`${verb} is not a write command. Run help write for the list${TC_READ[verb] ? ', and use read for ' + verb : ''}.`);
       out.push(fn(line, verb == 'add' || verb == 'patch' || verb == 'merge' ? [] : tc_tokens(line).slice(1)));
@@ -985,6 +985,7 @@ function tc_start(task) {
 }
 
 function tc_set_field(task, key, value) {
+  if (TC_RESERVED_KEYS.has(key)) tc_fail(`${key} cannot be set.`);
   switch (key) {
     case 'name':
       if (!value.trim()) tc_fail('A name cannot be empty.');
@@ -1296,32 +1297,6 @@ function tc_undo(record, force) {
 }
 
 // =========================================
-//                 Scripts
-// =========================================
-
-function tc_js(code, mode) {
-  if (!_tc.root) tc_fail('Scripts are available to administrators. Use find, get, set and patch instead, which cover the same data.');
-  const out = [];
-  const api = {
-    task: tc_task,
-    find: query => tc_find(tc_tokens(query + ' limit:all')).tasks,
-    line: tc_line,
-    sid: tc_sid,
-    when: tc_when,
-    print: (...args) => out.push(args.map(x => typeof x == 'string' ? x : JSON.stringify(x)).join(' ')),
-    run: line => {
-      if (mode != 'write') tc_fail('tc.run() changes data, and so it is only available in write.');
-      const verb = line.trim().split(/\s/)[0].toLowerCase();
-      if (!TC_WRITE[verb] || verb == 'undo') tc_fail(`tc.run() takes a write command rather than ${verb}.`);
-      return TC_WRITE[verb](line.trim(), verb == 'add' || verb == 'patch' || verb == 'merge' ? [] : tc_tokens(line).slice(1));
-    },
-  };
-  const result = new Function('tc', 'data', code)(api, back.data);
-  if (result !== undefined) out.push(typeof result == 'string' ? result : JSON.stringify(result));
-  return out.join('\n') || 'Script finished.';
-}
-
-// =========================================
 //                  Help
 // =========================================
 
@@ -1335,7 +1310,7 @@ Read
   get <path>                   Any stored value as JSON, such as projects/gs, areas or settings (help data)
   report [range] [by:<group>]  Recorded time (help report)
   projects [pattern]           Projects, most recently used first
-  help [find|write|report|data|js]
+  help [find|write|report|data]
 
 Write
   add <text>                   Quick-add text: #project !due ^start, ~ for a stream, a leading > to start
@@ -1410,12 +1385,6 @@ Filters are those of find, such as #gs or area:Research.`,
 
 get with no path lists the top-level keys.`,
 
-  js: `js <code> runs JavaScript with the app's own functions, for administrators. The rest of the request after js is the script, and its return value is printed.
-
-  tc.find(query) returns tasks, tc.task(id) returns one, tc.line(task) formats it, tc.when(text) parses a date, and tc.print(...) adds output. In write, tc.run(line) runs a write command, and changes are validated and saved as for other writes. data is the whole document.
-
-  js return tc.find('#gs is:done completed:month').length
-  js for (const t of tc.find('#old is:open')) tc.run('hide ' + t.id)`,
 };
 
 function tc_help(topic) {

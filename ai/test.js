@@ -45,7 +45,7 @@ saver.listen(0, '127.0.0.1', async () => {
   process.env.TC_RUN_TIMEOUT_MS = '500';
   const sessions = require('./sessions');
   const run = async (mode, input, expect) => {
-    const reply = await sessions.execute('tester', 'America/Los_Angeles', { mode, input, root: true });
+    const reply = await sessions.execute('tester', 'America/Los_Angeles', { mode, input });
     for (const text of [].concat(expect)) {
       const ok = text instanceof RegExp ? text.test(reply.text) : reply.text.includes(text);
       assert(ok, `${mode} ${JSON.stringify(input)}\nexpected ${text}\ngot ${reply.text}`);
@@ -83,12 +83,16 @@ saver.listen(0, '127.0.0.1', async () => {
 
     await run('write', 'area Writing patterns=atlas* kind=deep', 'Created area Writing');
     await run('read', 'report week by:area', 'Writing');
-    await run('read', 'js return tc.find("is:all").length', '1');
+    await run('read', 'js return 1', 'Scripts are turned off.');
+    await run('write', 'add Probe\njs return 1', ['Scripts are turned off.', 'Nothing was saved.']);
+    await run('write', 'patch __proto__/polluted true', ['cannot be used in a path', 'Nothing was saved.']);
+    await run('write', `patch tasks/${id}/constructor/prototype/x 1`, 'cannot be used in a path');
+    await run('write', 'merge settings {"__proto__":{"polluted":true}}', 'cannot be merged');
+    await run('write', `set ${id} __proto__=1`, 'cannot be set');
+    await run('read', 'find probe is:all', 'No tasks match.');
     await run('read', 'help write', 'Quick-add syntax');
 
-    // a runaway script or an unreadable data file fails the request only
-    await assert.rejects(sessions.execute('tester', null, { mode: 'read', input: 'js while (true) {}', root: true }), /timed out/);
-    await run('read', 'now', 'No timer is running.');
+    // an unreadable data file fails the request only
     const good = fs.readFileSync(file, 'utf8');
     fs.writeFileSync(file, '{"tasks":');
     await assert.rejects(sessions.execute('tester', null, { mode: 'read', input: 'now' }), /could not be read/);

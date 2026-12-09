@@ -2,7 +2,7 @@
  * Per-user AI settings in <data file>.ai, beside the user's data, so that
  * agents' reads never change the data file:
  *
- *   { tz, tokens: [{ id, name, hash, created, lastUsed, write, root }],
+ *   { tz, tokens: [{ id, name, hash, created, lastUsed, write }],
  *     calls: [{ time, token, client, tool, input, ms, ok, changed, reply }],
  *     undo: [{ time, token, input, summary, record }] }
  *
@@ -76,7 +76,7 @@ function write(user, state) {
   cache.set(user, { state, mtime: fileMtime(file) });
 }
 
-function createToken(user, { name, write: canWrite, root }) {
+function createToken(user, { name, write: canWrite }) {
   const secret = 'tc_' + Buffer.from(user).toString('base64url') + '.' + crypto.randomBytes(24).toString('base64url');
   const token = {
     id: crypto.randomBytes(4).toString('hex'),
@@ -85,7 +85,6 @@ function createToken(user, { name, write: canWrite, root }) {
     created: Date.now(),
     lastUsed: null,
     write: canWrite !== false,
-    root: !!root,
   };
   const state = get(user);
   state.tokens.push(token);
@@ -169,7 +168,7 @@ function summary(user) {
   const state = get(user);
   return {
     tz: state.tz || null,
-    tokens: state.tokens.map(({ hash, ...token }) => token),
+    tokens: state.tokens.map(({ hash, root, ...token }) => token),
     calls: state.calls.slice().reverse(),
     undo: state.undo.slice().reverse().map(({ record, ...rest }) => rest),
   };

@@ -178,7 +178,7 @@ async function save(session) {
 }
 
 /**
- * Runs a request ({ mode, input, root, undo }) for a user and returns the
+ * Runs a request ({ mode, input, undo }) for a user and returns the
  * engine's reply. Changes are saved before this returns.
  */
 function execute(user, tz, request) {
@@ -196,12 +196,7 @@ function execute(user, tz, request) {
         throw e;
       }
 
-      const scripted = /^\s*js\b/m.test(request.input || '');
-      if (request.mode != 'write') {
-        // a read-only script may have changed the data, which is then discarded
-        if (scripted) session.mtime = null;
-        return reply;
-      }
+      if (request.mode != 'write') return reply;
       if (!reply.ok || !reply.changed) {
         session.mtime = null; // discard anything a failed write left behind
         return reply;

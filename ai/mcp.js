@@ -15,7 +15,7 @@ find <words> [#project] [is:open|done|all|running|stream] [due:<date>] [plan:wee
 get <id> [log|sessions]: a task as JSON; get <path>: any stored value, such as projects/gs or settings
 report [today|week|month|7d|<date>..<date>] [by:project|area|kind|task|day] [#project]
 projects [pattern]
-help [find|write|report|data|js]: full syntax
+help [find|write|report|data]: full syntax
 A task line reads: id, status (- open, > running, x done), name, #project, !due, ^start, recorded time, flags.`,
   inputSchema: {
     type: 'object',
