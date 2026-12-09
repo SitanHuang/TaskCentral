@@ -1,0 +1,134 @@
+#ai-settings {
+  max-width: 760px;
+}
+
+#ai-settings .ai-intro {
+  margin-top: 0;
+}
+
+#ai-settings .ai-hint {
+  color: var(--text-sec-color);
+  font-size: 0.9em;
+}
+
+#ai-settings .ai-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#ai-settings .ai-create input[type=text] {
+  flex: 1 1 200px;
+}
+
+#ai-settings .ai-created {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--input-box-border);
+  border-radius: 6px;
+  background: var(--panel-sec-bg);
+}
+
+#ai-settings .ai-created > p {
+  margin: 4px 0 8px;
+}
+
+#ai-settings .ai-copy-row {
+  margin-bottom: 10px;
+}
+
+#ai-settings .ai-copy-label {
+  font-weight: 600;
+}
+
+#ai-settings .ai-copy-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+#ai-settings .ai-copy-value code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 3px 6px;
+  font-family: var(--mono-family);
+  font-size: 0.85em;
+}
+
+#ai-settings .ai-token {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--task-border);
+}
+
+#ai-settings .ai-token-name {
+  font-weight: 600;
+  min-width: 8em;
+}
+
+#ai-settings .ai-token .ai-hint {
+  flex: 1 1 14em;
+}
+
+#ai-settings .ai-undo:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#ai-settings .ai-calls {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#ai-settings .ai-calls li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--task-border);
+}
+
+#ai-settings .ai-call-head {
+  display: flex;
+  gap: 10px;
+  font-size: 0.9em;
+  color: var(--text-sec-color);
+}
+
+#ai-settings .ai-call-result {
+  margin-left: auto;
+}
+
+#ai-settings .ai-calls li.failed .ai-call-result {
+  color: var(--theme-color-red, #c62828);
+}
+
+/* up to three lines of the commands */
+#ai-settings .ai-calls code {
+  display: block;
+  max-height: 3.9em;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  font-family: var(--mono-family);
+  font-size: 0.85em;
+  line-height: 1.3;
+}
+
+#ai-settings .ai-call-reply:not(:empty) {
+  color: var(--theme-color-red, #c62828);
+  font-size: 0.85em;
+  white-space: pre-wrap;
+}
+
+#ai-settings .ai-clear {
+  margin-top: 8px;
+}

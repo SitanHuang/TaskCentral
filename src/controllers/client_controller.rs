@@ -1,5 +1,5 @@
 use axum::{
-    routing::{get, post, MethodRouter},
+    routing::{any, get, post, MethodRouter},
     extract::{DefaultBodyLimit, State, Multipart, Query},
     http::StatusCode,
     response::{IntoResponse, Redirect, Response},
@@ -16,7 +16,8 @@ use rand::distributions::Alphanumeric;
 
 use crate::middleware::client_area::{self, *};
 use crate::schema::users::dsl::*;
-use crate::helpers::send_file;
+use crate::helpers::{send_file, storage};
+use super::ai_controller::AiController;
 use super::app_controller::*;
 
 pub struct ClientController;
@@ -46,6 +47,7 @@ impl ClientController {
             .route("/user/info", post(Self::user_info))
             .route("/user/passwd", post(Self::user_passwd))
             .route("/storage/data", get(Self::data))
+            .route("/ai/*rest", any(AiController::manage))
     }
 
     #[inline]
@@ -57,6 +59,11 @@ impl ClientController {
 #[derive(Deserialize)]
 pub struct NewPasswordForm {
     new_pswd: String
+}
+
+#[derive(Deserialize)]
+pub struct SaveQuery {
+    base: Option<String>
 }
 
 #[allow(dead_code)]
@@ -215,9 +222,10 @@ impl ClientController {
     async fn overwrite(
         State(state): State<SharedState>,
         UserContextWithUserExtractor(ucontext, su): UserContextWithUserExtractor,
+        save_query: Option<Query<SaveQuery>>,
         mut multipart: Multipart
     ) -> Result<String, StatusCode> {
-        use tokio::fs::{self, File};
+        use tokio::fs::File;
         use tokio::io::AsyncWriteExt;
 
         // first multipart field has to be "file"
@@ -268,16 +276,12 @@ impl ClientController {
             }).to_string());
         }
 
-        // create .swp
-        fs::copy(
-            &ucontext.su_data_path_app,
-            ucontext.su_data_path_app.clone() + ".swp"
-        ).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-        // now we move file
-        fs::copy(&tmp_path, &ucontext.su_data_path_app).await
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-        fs::remove_file(&tmp_path).await
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        // Clients that send the mtime they loaded are refused when another
+        // writer, such as the AI service, saved in the meantime.
+        let base = save_query.and_then(|Query(q)| q.base);
+        if let Err(_) = storage::commit(&ucontext.su_data_path_app, &tmp_path, base.as_deref()).await? {
+            return Ok(json!({ "status": "changed" }).to_string());
+        }
 
         if !ucontext.root {
             let time = crate::commons::timestamp() as i64;

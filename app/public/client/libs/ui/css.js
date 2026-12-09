@@ -33,6 +33,7 @@
     'libs/ui/views/metrics.css',
     'libs/ui/views/forecast.css',
     'libs/ui/views/settings.css',
+    'libs/ui/ai-settings.css',
     'libs/ui/views/project_rules.css',
     'libs/ui/views/plan.css',
     'libs/ui/views/board.css?layout=3',

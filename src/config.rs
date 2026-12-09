@@ -55,6 +55,10 @@ impl AppContext {
         format!("{}:{}", self.bind_host, self.bind_port)
     }
 
+    pub fn get_port(&self) -> &str {
+        &self.bind_port
+    }
+
     pub fn get_session_store_size(&self) -> u64 {
         self.session_store_size
     }

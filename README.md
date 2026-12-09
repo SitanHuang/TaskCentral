@@ -55,6 +55,12 @@ I originally hand-coded TaskCentral for myself and for students at Vanderbilt. W
 
 </details>
 
+## AI assistants
+
+Claude, ChatGPT, Claude Code, Codex and other MCP clients can read and change your tasks, plans and recorded time. Create a token under Settings → AI integration, which shows a connector URL for Claude and ChatGPT and a one-line install of the TaskCentral skill for Claude Code and Codex. Each token can be limited to reading or revoked, and the latest changes made with a token can be undone on the same page.
+
+The commands are those of the AI service in [`ai/`](ai), which runs the app's own JavaScript libraries in Node, and so the commands follow the app as it changes. The Rust server starts the service on the first request and saves its changes, and the service exits when idle. `node ai/test.js` checks the commands against the current libraries.
+
 ## The Platform
 Originally, I developed this platform for personal use. The platform is open to public and eternally free-for-use. Because I am hosting this with personal funds, I use Google Forms to prevent too many accounts overloading the server.
 

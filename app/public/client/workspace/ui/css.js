@@ -34,6 +34,7 @@
     'workspace/ui/views/metrics.css',
     'workspace/ui/views/forecast.css',
     'workspace/ui/views/settings.css',
+    'libs/ui/ai-settings.css',
     'libs/ui/views/project_rules.css',
     'workspace/ui/views/plan.css',
     'workspace/ui/views/board.css?layout=planning',

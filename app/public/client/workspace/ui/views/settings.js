@@ -55,6 +55,7 @@ function ui_settings_categories() {
 
 function ui_menu_select_settings() {
   _settings_con = $('.content-container > div.settings');
+  ui_ai_settings_render();
   InterfaceChooser.settings(document.getElementById('interface-setting'));
 
   ui_settings_categories();

@@ -1,0 +1,38 @@
+#!/bin/sh
+# Sends TaskCentral commands and prints the reply. The token is read from
+# TC_TOKEN or ~/.config/taskcentral/token, and the server from TC_URL or
+# ~/.config/taskcentral/url.
+#
+#   taskcentral 'now'                    read or write, chosen by the command
+#   taskcentral read 'find #gs'
+#   taskcentral write < commands.txt     one command per line, saved together
+#   taskcentral help
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/taskcentral"
+url=${TC_URL:-$(cat "$config/url" 2>/dev/null || echo '{{PUBLIC_URL}}')}
+token=${TC_TOKEN:-$(cat "$config/token" 2>/dev/null)}
+
+if [ -z "$token" ]; then
+  echo "No token was found. Create one in TaskCentral under Settings, AI integration, and save it in $config/token." >&2
+  exit 2
+fi
+
+case "$1" in
+  read|write) route=$1; shift ;;
+  *) route=run ;;
+esac
+
+if [ $# -gt 0 ]; then
+  body="$*"
+elif [ -t 0 ]; then
+  body=now
+else
+  body=$(cat)
+fi
+
+# the reply is printed either way, and a refused command exits with 1
+out=$(printf '%s' "$body" | curl -sS -w '\n%{http_code}' -X POST "$url/api/$route" \
+  -H "Authorization: Bearer $token" -H 'content-type: text/plain; charset=utf-8' \
+  -A 'taskcentral-cli' --data-binary @-) || exit $?
+printf '%s\n' "$out" | sed '$d'
+[ "$(printf '%s' "$out" | tail -n 1)" -lt 400 ]
