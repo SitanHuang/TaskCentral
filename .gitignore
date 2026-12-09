@@ -39,5 +39,3 @@ app/public/client-dev/
 app/views/client-dev/
 app-dev/
 
-# AI integration tokens and recent calls
-app/res/ai/
